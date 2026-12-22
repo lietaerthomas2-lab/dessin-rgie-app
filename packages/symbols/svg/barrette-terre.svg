@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Dessin provisoire : à remplacer par le symbole RGIE validé -->
+  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round">
+    <rect x="10" y="80" width="180" height="40"/>
+    <line x1="10" y1="100" x2="0" y2="100"/>
+    <line x1="190" y1="100" x2="200" y2="100"/>
+  </g>
+</svg>

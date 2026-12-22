@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- RGIE livre 1, tableau 2.23 — redessiné, généré par outils/generer-tableau-2-23.mjs -->
+  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="55" y1="15" x2="55" y2="70"/><line x1="55" y1="185" x2="55" y2="120"/><line x1="55" y1="120" x2="30" y2="75"/><line x1="17" y1="59" x2="33" y2="75"/><line x1="33" y1="59" x2="17" y2="75"/><text x="135" y="125" font-size="36" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">M₂ + O</text>
+  </g>
+</svg>

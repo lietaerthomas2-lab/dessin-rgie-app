@@ -1,0 +1,33 @@
+{
+  "id": "prise-terre-protection-enfant",
+  "nom": "Prise avec terre et protection enfant",
+  "categorie": "prises",
+  "svg": "prise-terre-protection-enfant.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-terre-protection-enfant.svg",
+    "role": "charge"
+  },
+  "description": "Contact de protection et protection « enfant ».",
+  "article": {
+    "ref": "",
+    "designation": "Prise avec terre et protection enfant"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

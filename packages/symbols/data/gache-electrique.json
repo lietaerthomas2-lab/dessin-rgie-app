@@ -1,0 +1,32 @@
+{
+  "id": "gache-electrique",
+  "nom": "Gâche électrique",
+  "categorie": "signalisation",
+  "svg": "gache-electrique.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "gache-electrique.svg",
+    "role": "charge"
+  },
+  "description": "Ouverture et fermeture de porte.",
+  "article": {
+    "ref": "",
+    "designation": "Gâche électrique"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

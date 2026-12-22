@@ -1,0 +1,16 @@
+﻿DESSIN RGIE - démarrage en 2 clics
+===================================
+
+1. Décompressez ce ZIP (clic droit > Extraire tout) dans un dossier, par exemple Documents.
+2. Double-cliquez sur "Lancer-Dessin-RGIE.bat".
+   - Si Windows affiche "Windows a protégé votre ordinateur" : cliquez sur "Informations complémentaires" puis "Exécuter quand même".
+   - Une fenêtre noire s'ouvre et votre navigateur affiche l'application. Laissez la fenêtre noire ouverte.
+3. Pour arrêter : fermez la fenêtre noire.
+
+Aucune installation (ni Node, ni internet) n'est nécessaire.
+
+Travailler sans le fichier .bat (hors ligne, en cave) :
+- Dans Edge ou Chrome, ouvrez l'application une première fois, puis menu "..." > "Installer Dessin RGIE" (ou "Applications" > "Installer").
+- Ensuite, une icône apparaît sur le bureau : elle s'ouvre sans internet et sans le fichier .bat.
+
+Vos dessins sont enregistrés dans le navigateur, sur cet ordinateur. Pensez à exporter vos projets (fichier .json) pour les sauvegarder ou les copier sur une autre machine.

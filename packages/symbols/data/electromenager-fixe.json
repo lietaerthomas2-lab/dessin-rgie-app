@@ -1,0 +1,32 @@
+{
+  "id": "electromenager-fixe",
+  "nom": "Appareil électrodomestique fixe",
+  "categorie": "appareils",
+  "svg": "electromenager-fixe.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 90,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "electromenager-fixe.svg",
+    "role": "charge"
+  },
+  "description": "Symbole général.",
+  "article": {
+    "ref": "",
+    "designation": "Appareil électrodomestique fixe"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

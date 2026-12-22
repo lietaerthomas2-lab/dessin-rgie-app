@@ -1,0 +1,22 @@
+{
+  "name": "@dessin-rgie/web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build.mjs --serve",
+    "reseau": "node scripts/build.mjs --serve --reseau",
+    "build": "node scripts/build.mjs",
+    "e2e": "node scripts/build.mjs && node e2e/lancer.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "pdfjs-dist": "^6.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.28.0"
+  }
+}

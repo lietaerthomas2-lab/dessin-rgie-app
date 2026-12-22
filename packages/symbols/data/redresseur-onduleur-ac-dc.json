@@ -1,0 +1,27 @@
+{
+  "id": "redresseur-onduleur-ac-dc",
+  "nom": "Redresseur / onduleur AC ⇄ DC",
+  "categorie": "sources",
+  "svg": "redresseur-onduleur-ac-dc.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 150,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Redresseur / onduleur AC ⇄ DC"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

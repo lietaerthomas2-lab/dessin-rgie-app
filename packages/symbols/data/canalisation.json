@@ -1,0 +1,28 @@
+{
+  "id": "canalisation",
+  "nom": "Canalisation électrique",
+  "categorie": "canalisations",
+  "svg": "canalisation.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 0,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "description": "Symbole général.",
+  "article": {
+    "ref": "",
+    "designation": "Canalisation électrique"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

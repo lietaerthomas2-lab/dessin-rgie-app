@@ -1,0 +1,27 @@
+{
+  "id": "chauffe-eau-accumulation",
+  "nom": "Chauffe-eau à accumulation",
+  "categorie": "chauffage",
+  "svg": "chauffe-eau-accumulation.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Chauffe-eau à accumulation"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "extracteur-air",
+  "nom": "Extracteur d'air",
+  "categorie": "ventilation",
+  "svg": "extracteur-air.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 220,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "extracteur-air.svg",
+    "role": "charge"
+  },
+  "description": "Carré contenant deux cercles : extracteur d'air.",
+  "article": {
+    "ref": "",
+    "designation": "Extracteur d'air"
+  }
+}

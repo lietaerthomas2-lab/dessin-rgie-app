@@ -1,0 +1,31 @@
+{
+  "id": "point-lumineux-plafond",
+  "nom": "Point lumineux plafond",
+  "categorie": "éclairage",
+  "svg": "point-lumineux-plafond.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 250,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "point-lumineux-plafond.svg",
+    "role": "charge"
+  },
+  "description": "Point d'éclairage fixé au plafond.",
+  "article": {
+    "ref": "",
+    "designation": "Point lumineux plafond"
+  }
+}

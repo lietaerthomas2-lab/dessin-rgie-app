@@ -1,0 +1,32 @@
+{
+  "id": "prise-triple-2p-t",
+  "nom": "Prise triple 2P+T",
+  "categorie": "prises",
+  "svg": "prise-triple-2p-t.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-triple-2p-t.svg",
+    "role": "charge"
+  },
+  "description": "Trois prises dans le même boîtier.",
+  "article": {
+    "ref": "",
+    "designation": "Prise triple 2P+T"
+  }
+}

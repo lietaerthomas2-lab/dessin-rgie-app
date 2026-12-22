@@ -1,0 +1,28 @@
+{
+  "id": "interrupteur-horaire",
+  "nom": "Interrupteur horaire",
+  "categorie": "commandes",
+  "svg": "interrupteur-horaire.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 150,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Interrupteur horaire"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

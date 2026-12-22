@@ -1,0 +1,32 @@
+{
+  "id": "point-lumineux-mural",
+  "nom": "Point lumineux mural",
+  "categorie": "éclairage",
+  "svg": "point-lumineux-mural.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 200,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "point-lumineux-mural.svg",
+    "role": "charge"
+  },
+  "aValider": true,
+  "description": "Croix soulignée : point d'éclairage mural (nom à valider).",
+  "article": {
+    "ref": "",
+    "designation": "Point lumineux mural"
+  }
+}

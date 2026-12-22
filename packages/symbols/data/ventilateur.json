@@ -1,0 +1,32 @@
+{
+  "id": "ventilateur",
+  "nom": "Ventilateur",
+  "categorie": "ventilation",
+  "svg": "ventilateur.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 220,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "ventilateur.svg",
+    "role": "charge"
+  },
+  "description": "Représenté avec la canalisation électrique.",
+  "article": {
+    "ref": "",
+    "designation": "Ventilateur"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

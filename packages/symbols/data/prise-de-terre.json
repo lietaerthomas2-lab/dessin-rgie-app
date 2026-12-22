@@ -1,0 +1,11 @@
+{
+  "id": "prise-de-terre",
+  "nom": "Prise de terre",
+  "categorie": "terre",
+  "svg": "prise-de-terre.svg",
+  "tailleMm": { "w": 200, "h": 200 },
+  "ancre": { "x": 100, "y": 100 },
+  "hauteurDefautCm": 0,
+  "pointsAccroche": [{ "id": "raccord", "x": 0, "y": -60 }],
+  "article": { "ref": "", "designation": "Piquet de terre" }
+}

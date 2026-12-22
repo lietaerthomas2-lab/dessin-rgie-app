@@ -1,0 +1,12 @@
+{
+  "id": "barrette-terre",
+  "nom": "Barrette de terre",
+  "categorie": "terre",
+  "svg": "barrette-terre.svg",
+  "tailleMm": { "w": 200, "h": 200 },
+  "ancre": { "x": 100, "y": 100 },
+  "hauteurDefautCm": 150,
+  "faceMur": "bas",
+  "pointsAccroche": [{ "id": "borne-g", "x": -100, "y": 0 }, { "id": "borne-d", "x": 100, "y": 0 }],
+  "article": { "ref": "", "designation": "Barrette de terre" }
+}

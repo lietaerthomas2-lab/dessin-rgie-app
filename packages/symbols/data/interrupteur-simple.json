@@ -1,0 +1,32 @@
+{
+  "id": "interrupteur-simple",
+  "nom": "Interrupteur simple",
+  "categorie": "commandes",
+  "svg": "interrupteur-simple.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "interrupteur-simple.svg",
+    "role": "commande"
+  },
+  "description": "Commande d'un point lumineux depuis un seul endroit.",
+  "article": {
+    "ref": "",
+    "designation": "Interrupteur simple"
+  }
+}

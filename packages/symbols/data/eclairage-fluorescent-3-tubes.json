@@ -1,0 +1,31 @@
+{
+  "id": "eclairage-fluorescent-3-tubes",
+  "nom": "Appareil à trois tubes fluorescents",
+  "categorie": "éclairage",
+  "svg": "eclairage-fluorescent-3-tubes.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 250,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "eclairage-fluorescent-3-tubes.svg",
+    "role": "charge"
+  },
+  "article": {
+    "ref": "",
+    "designation": "Appareil à trois tubes fluorescents"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

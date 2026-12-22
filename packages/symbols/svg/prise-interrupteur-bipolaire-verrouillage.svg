@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- RGIE livre 1, tableau 2.23 — redessiné, généré par outils/generer-tableau-2-23.mjs -->
+  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="100" y1="190" x2="100" y2="142"/><path d="M58 100 A42 42 0 0 0 142 100"/><line x1="100" y1="100" x2="128" y2="40"/><line x1="128" y1="40" x2="148" y2="30"/><line x1="118" y1="58" x2="138" y2="48"/><circle cx="100" cy="100" r="9" fill="currentColor"/>
+  </g>
+</svg>

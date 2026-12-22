@@ -1,0 +1,29 @@
+{
+  "id": "domotique-commande-locale",
+  "nom": "Commande locale par bouton-poussoir",
+  "categorie": "domotique",
+  "svg": "domotique-commande-locale.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "description": "Partie supérieure de l’unité de commande.",
+  "article": {
+    "ref": "",
+    "designation": "Commande locale par bouton-poussoir"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

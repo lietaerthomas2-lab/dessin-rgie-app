@@ -1,0 +1,32 @@
+{
+  "id": "eclairage-fluorescent",
+  "nom": "Appareil à fluorescence",
+  "categorie": "éclairage",
+  "svg": "eclairage-fluorescent.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 250,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "eclairage-fluorescent.svg",
+    "role": "charge"
+  },
+  "description": "Symbole général.",
+  "article": {
+    "ref": "",
+    "designation": "Appareil à fluorescence"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

@@ -1,0 +1,418 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ErreurCommande, validerProjet, creerProjetVide } from '@dessin-rgie/core';
+import type { Commande } from '@dessin-rgie/core';
+import { Icone } from './composants/Icones.tsx';
+import { ListeCircuits } from './composants/ListeCircuits.tsx';
+import { PanneauTableau } from './composants/PanneauTableau.tsx';
+import { BarreEtages } from './composants/BarreEtages.tsx';
+import { Dossier } from './composants/Dossier.tsx';
+import { GestionAnnexes } from './composants/Annexes.tsx';
+import { Elevations } from './composants/Elevations.tsx';
+import { SchemaTerre } from './composants/SchemaTerre.tsx';
+import { Influences } from './composants/Influences.tsx';
+import { Galerie } from './composants/Galerie.tsx';
+import { PanneauInfos } from './composants/PanneauInfos.tsx';
+import { Canevas } from './composants/Canevas.tsx';
+import { Unifilaire } from './composants/Unifilaire.tsx';
+import { PanneauCircuits } from './composants/PanneauCircuits.tsx';
+import { PanneauPieces } from './composants/PanneauPieces.tsx';
+import { PanneauMateriel } from './composants/PanneauMateriel.tsx';
+import { PanneauLegende } from './composants/PanneauLegende.tsx';
+import { PanneauAPlacer } from './composants/PanneauAPlacer.tsx';
+import { PanneauSelection } from './composants/PanneauSelection.tsx';
+import { Palette } from './composants/Palette.tsx';
+import { Plan } from './composants/Plan.tsx';
+import type { Outil, Selection } from './composants/Plan.tsx';
+import { exporterProjet, lireFichierProjet } from './lib/fichier.ts';
+import { charger, sauvegarder } from './lib/stockage.ts';
+import { listeSymboles } from './symboles.ts';
+import { dispatch, getHistorique, redo, remplacerProjet, undo, useHistorique } from './store.ts';
+import { T } from './textes.ts';
+
+type Statut = 'ok' | 'enregistrement' | 'erreur';
+
+export function App() {
+  const historique = useHistorique();
+  const projet = historique.present;
+  const [etageChoisi, setEtageChoisi] = useState('rdc');
+  // L'étage choisi peut avoir disparu (suppression, annulation, ouverture d'un autre projet) : on retombe sur le premier.
+  const ETAGE = etageChoisi in projet.etages ? etageChoisi : (Object.keys(projet.etages)[0] ?? 'rdc');
+
+  const [vueActive, setVueActive] = useState<'plan' | 'unifilaire' | 'canevas' | 'liste' | 'galerie' | 'elevations' | 'terre' | 'influences' | 'dossier'>('plan');
+  const [outil, setOutil] = useState<Outil>('mur');
+  const [symboleId, setSymboleId] = useState<string | null>(listeSymboles[0]?.id ?? null);
+  const [selectionBrute, setSelection] = useState<Selection>(null);
+  const [grille, setGrille] = useState(true);
+  const [ortho, setOrtho] = useState(true);
+  const [panneauOuvert, setPanneauOuvert] = useState(false);
+  const [ajustement, setAjustement] = useState(0);
+  const [pret, setPret] = useState(false);
+  const [statut, setStatut] = useState<Statut>('ok');
+  const [message, setMessage] = useState<string | null>(null);
+  const champFichier = useRef<HTMLInputElement>(null);
+  const minuteurMessage = useRef<number | undefined>(undefined);
+
+  const afficherMessage = useCallback((texte: string) => {
+    setMessage(texte);
+    window.clearTimeout(minuteurMessage.current);
+    minuteurMessage.current = window.setTimeout(() => setMessage(null), 4000);
+  }, []);
+
+  // La sélection peut viser un élément qui n'existe plus (annuler, supprimer) : on l'ignore alors.
+  const existe = (sel: NonNullable<Selection>): boolean => {
+    switch (sel.type) {
+      case 'element':
+        return sel.id in projet.elements;
+      case 'mur':
+        return sel.id in projet.murs;
+      case 'ouverture':
+        return sel.id in projet.ouvertures;
+      case 'escalier':
+        return sel.id in projet.escaliers;
+      case 'piece':
+        return sel.id in projet.pieces;
+    }
+  };
+  const selection: Selection = selectionBrute !== null && existe(selectionBrute) ? selectionBrute : null;
+
+  const onCommande = useCallback(
+    (c: Commande) => {
+      try {
+        dispatch(c);
+      } catch (err) {
+        if (err instanceof ErreurCommande) afficherMessage(err.message);
+        else throw err;
+      }
+    },
+    [afficherMessage],
+  );
+
+  // ---- chargement au démarrage ----
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      try {
+        const brut = await charger();
+        if (annule) return;
+        if (brut !== null) {
+          const r = validerProjet(brut);
+          if (r.ok) {
+            remplacerProjet(r.projet);
+            setAjustement((n) => n + 1);
+          } else afficherMessage(T.erreurChargement);
+        }
+      } catch {
+        // IndexedDB indisponible (navigation privée, par exemple) : on travaille sans sauvegarde locale.
+        setStatut('erreur');
+      }
+      if (!annule) setPret(true);
+    })();
+    return () => {
+      annule = true;
+    };
+  }, [afficherMessage]);
+
+  // ---- sauvegarde automatique ----
+  useEffect(() => {
+    if (!pret) return;
+    setStatut('enregistrement');
+    const t = window.setTimeout(() => {
+      sauvegarder(projet).then(
+        () => setStatut('ok'),
+        () => setStatut('erreur'),
+      );
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [projet, pret]);
+
+  // Dernière chance quand on quitte la page ou qu'on change d'onglet.
+  useEffect(() => {
+    if (!pret) return;
+    const vider = () => {
+      void sauvegarder(getHistorique().present).catch(() => undefined);
+    };
+    const surVisibilite = () => {
+      if (document.visibilityState === 'hidden') vider();
+    };
+    window.addEventListener('pagehide', vider);
+    document.addEventListener('visibilitychange', surVisibilite);
+    return () => {
+      window.removeEventListener('pagehide', vider);
+      document.removeEventListener('visibilitychange', surVisibilite);
+    };
+  }, [pret]);
+
+  // ---- raccourcis annuler / rétablir ----
+  useEffect(() => {
+    const f = (ev: KeyboardEvent) => {
+      const t = ev.target;
+      if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      const touche = ev.key.toLowerCase();
+      if (touche === 'z' && !ev.shiftKey) {
+        ev.preventDefault();
+        undo();
+      } else if (touche === 'y' || (touche === 'z' && ev.shiftKey)) {
+        ev.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+
+  const nouveau = () => {
+    if (!window.confirm(T.confirmerNouveau)) return;
+    remplacerProjet(creerProjetVide({ titre: T.projetParDefaut }));
+    setSelection(null);
+    setAjustement((n) => n + 1);
+  };
+
+  const ouvrirFichier = async (fichier: File | undefined) => {
+    if (fichier === undefined) return;
+    const p = await lireFichierProjet(fichier);
+    if (p === null) return afficherMessage(T.erreurImport);
+    remplacerProjet(p);
+    setSelection(null);
+    setAjustement((n) => n + 1);
+    afficherMessage(T.importOk);
+  };
+
+  const choisirSymbole = (id: string) => {
+    setSymboleId(id);
+    setOutil('symbole');
+  };
+  const choisirEtage = (id: string) => {
+    if (id === ETAGE) return;
+    setEtageChoisi(id);
+    setSelection(null);
+    setAjustement((a) => a + 1);
+  };
+  const allerAuPlan = (elementId: string) => {
+    const etageDeLElement = projet.elements[elementId]?.etageId;
+    if (etageDeLElement !== undefined && etageDeLElement !== ETAGE) {
+      setEtageChoisi(etageDeLElement);
+      setAjustement((a) => a + 1);
+    }
+    setSelection({ type: 'element', id: elementId });
+    setOutil('selection');
+    setVueActive('plan');
+  };
+  const poserDepuisGalerie = (id: string) => {
+    choisirSymbole(id);
+    setVueActive('plan');
+  };
+
+  const libelleStatut =
+    statut === 'ok' ? T.enregistre : statut === 'enregistrement' ? T.enregistrement : T.erreurEnregistrement;
+
+  return (
+    <div className="app">
+      <header className="entete">
+        <input
+          className="titre-projet"
+          aria-label={T.titreProjetPlaceholder}
+          placeholder={T.titreProjetPlaceholder}
+          // key : le champ se réinitialise quand un autre projet est ouvert
+          key={projet.infos.titre}
+          defaultValue={projet.infos.titre}
+          onBlur={(e) => {
+            if (e.currentTarget.value !== projet.infos.titre) {
+              onCommande({ type: 'modifierInfos', patch: { titre: e.currentTarget.value } });
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+        />
+        <div className="entete-actions">
+          <button type="button" onClick={undo} disabled={historique.passe.length === 0} aria-label={T.annuler} title={`${T.annuler} (Ctrl+Z)`}>
+            <Icone nom="annuler" />
+          </button>
+          <button type="button" onClick={redo} disabled={historique.futur.length === 0} aria-label={T.refaire} title={`${T.refaire} (Ctrl+Y)`}>
+            <Icone nom="refaire" />
+          </button>
+          <span className="separateur" />
+          <button type="button" onClick={nouveau} aria-label={T.nouveau} title={T.nouveau}>
+            <Icone nom="nouveau" />
+            <span className="libelle">{T.nouveau}</span>
+          </button>
+          <button type="button" onClick={() => champFichier.current?.click()} aria-label={T.ouvrir} title={T.ouvrir}>
+            <Icone nom="ouvrir" />
+            <span className="libelle">{T.ouvrir}</span>
+          </button>
+          <button type="button" onClick={() => exporterProjet(projet)} aria-label={T.exporter} title={T.exporter}>
+            <Icone nom="exporter" />
+            <span className="libelle">{T.exporter}</span>
+          </button>
+          <button
+            type="button"
+            className="bascule-panneau"
+            aria-pressed={panneauOuvert}
+            onClick={() => setPanneauOuvert((o) => !o)}
+            aria-label={T.legende}
+            title={T.legende}
+          >
+            <Icone nom="legende" />
+          </button>
+          <input
+            ref={champFichier}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(e) => {
+              void ouvrirFichier(e.currentTarget.files?.[0]);
+              e.currentTarget.value = '';
+            }}
+          />
+        </div>
+        <span className={`statut ${statut}`} role="status">
+          {libelleStatut}
+        </span>
+      </header>
+
+      <div className={vueActive === 'plan' && outil === 'symbole' ? 'corps avec-palette' : 'corps'}>
+        <nav onClickCapture={() => setVueActive('plan')} className="outils" aria-label="Outils">
+          <button type="button" aria-pressed={outil === 'selection'} onClick={() => setOutil('selection')}>
+            <Icone nom="selection" />
+            <span>{T.outilSelection}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'mur'} onClick={() => setOutil('mur')}>
+            <Icone nom="mur" />
+            <span>{T.outilMur}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'porte'} onClick={() => setOutil('porte')}>
+            <Icone nom="porte" />
+            <span>{T.outilPorte}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'fenetre'} onClick={() => setOutil('fenetre')}>
+            <Icone nom="fenetre" />
+            <span>{T.outilFenetre}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'baie'} onClick={() => setOutil('baie')}>
+            <Icone nom="baie" />
+            <span>{T.outilBaie}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'escalier'} onClick={() => setOutil('escalier')}>
+            <Icone nom="escalier" />
+            <span>{T.outilEscalier}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'colimacon'} onClick={() => setOutil('colimacon')}>
+            <Icone nom="colimacon" />
+            <span>{T.outilColimacon}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={outil === 'symbole'}
+            onClick={() => {
+              setOutil('symbole');
+              if (symboleId === null && listeSymboles[0] !== undefined) setSymboleId(listeSymboles[0].id);
+            }}
+          >
+            <Icone nom="symbole" />
+            <span>{T.outilSymbole}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'lier'} onClick={() => setOutil('lier')}>
+            <Icone nom="lien" />
+            <span>{T.outilLier}</span>
+          </button>
+          <span className="separateur" />
+          <button type="button" aria-pressed={grille} onClick={() => setGrille((g) => !g)}>
+            <Icone nom="grille" />
+            <span>{T.grille}</span>
+          </button>
+          <button type="button" aria-pressed={ortho} onClick={() => setOrtho((o) => !o)}>
+            <Icone nom="ortho" />
+            <span>{T.ortho}</span>
+          </button>
+        </nav>
+
+        {vueActive === 'plan' && outil === 'symbole' && <Palette symboleId={symboleId} onChoisir={choisirSymbole} />}
+        <main className="centre">
+          {(vueActive === 'plan' || vueActive === 'unifilaire' || vueActive === 'canevas' || vueActive === 'elevations' || vueActive === 'terre') && (
+            <BarreEtages projet={projet} etageId={ETAGE} onChoisir={choisirEtage} onCommande={onCommande} />
+          )}
+          <div className="onglets" role="tablist">
+            <button type="button" role="tab" aria-selected={vueActive === 'plan'} onClick={() => setVueActive('plan')}>
+              {T.ongletPlan}
+            </button>
+            <button type="button" role="tab" aria-selected={vueActive === 'unifilaire' || vueActive === 'canevas'} onClick={() => setVueActive('unifilaire')}>
+              {T.ongletUnifilaire}
+            </button>
+            <button type="button" role="tab" aria-selected={vueActive === 'elevations'} onClick={() => setVueActive('elevations')}>
+              {T.ongletElevations}
+            </button>
+            <button type="button" role="tab" aria-selected={vueActive === 'terre'} onClick={() => setVueActive('terre')}>
+              {T.ongletTerre}
+            </button>
+            <button type="button" role="tab" aria-selected={vueActive === 'influences'} onClick={() => setVueActive('influences')}>
+              {T.ongletInfluences}
+            </button>
+            <button type="button" role="tab" aria-selected={vueActive === 'dossier'} onClick={() => setVueActive('dossier')}>
+              {T.ongletDossier}
+            </button>
+            <button type="button" role="tab" aria-selected={vueActive === 'liste'} onClick={() => setVueActive('liste')}>
+              {T.ongletListe}
+            </button>
+            <button type="button" role="tab" aria-selected={vueActive === 'galerie'} onClick={() => setVueActive('galerie')}>
+              {T.ongletGalerie}
+            </button>
+          </div>
+          {(vueActive === 'unifilaire' || vueActive === 'canevas') && (
+            <div className="uni-mode" role="group" aria-label={T.modeUniAide}>
+              <button type="button" data-mode="page" aria-pressed={vueActive === 'unifilaire'} onClick={() => setVueActive('unifilaire')}>
+                {T.modeUniPage}
+              </button>
+              <button type="button" data-mode="editeur" aria-pressed={vueActive === 'canevas'} onClick={() => setVueActive('canevas')}>
+                {T.modeUniEditeur}
+              </button>
+              <span className="aide">{T.modeUniAide}</span>
+            </div>
+          )}
+          {vueActive === 'canevas' && <Canevas projet={projet} etageId={ETAGE} onAllerAuPlan={allerAuPlan} onCommande={onCommande} onMessage={afficherMessage} />}
+          {vueActive === 'elevations' && <Elevations projet={projet} etageId={ETAGE} onCommande={onCommande} onMessage={afficherMessage} />}
+          {vueActive === 'terre' && <SchemaTerre projet={projet} etageId={ETAGE} onCommande={onCommande} onMessage={afficherMessage} />}
+          {vueActive === 'influences' && <Influences projet={projet} onCommande={onCommande} />}
+          {vueActive === 'dossier' && <Dossier projet={projet} onCommande={onCommande} />}
+          {vueActive === 'liste' && <ListeCircuits projet={projet} />}
+          {vueActive === 'galerie' && <Galerie projet={projet} onPoser={poserDepuisGalerie} onCommande={onCommande} onMessage={afficherMessage} />}
+          {vueActive === 'unifilaire' && <Unifilaire projet={projet} etageId={ETAGE} onCommande={onCommande} onAllerAuPlan={allerAuPlan} onMessage={afficherMessage} />}
+          {vueActive === 'plan' && <Plan
+            projet={projet}
+            etageId={ETAGE}
+            outil={outil}
+            symboleId={symboleId}
+            selection={selection}
+            onSelection={setSelection}
+            grille={grille}
+            ortho={ortho}
+            onCommande={onCommande}
+            onMessage={afficherMessage}
+            ajustement={ajustement}
+          />}
+        </main>
+
+        <aside className={panneauOuvert ? 'panneau ouvert' : 'panneau'}>
+          <button type="button" className="fermer-panneau" onClick={() => setPanneauOuvert(false)} aria-label="Fermer">
+            <Icone nom="fermer" />
+          </button>
+          <PanneauSelection projet={projet} selection={selection} onCommande={onCommande} />
+          <PanneauAPlacer projet={projet} etageId={ETAGE} onVoir={(id) => { allerAuPlan(id); setPanneauOuvert(false); }} />
+          <PanneauPieces projet={projet} etageId={ETAGE} selectionnee={selection?.type === 'piece' ? selection.id : null} onChoisir={(id) => setSelection({ type: 'piece', id })} onCommande={onCommande} />
+          <PanneauCircuits projet={projet} onCommande={onCommande} />
+          <PanneauLegende projet={projet} etageId={ETAGE} />
+          <PanneauMateriel projet={projet} />
+          <PanneauTableau projet={projet} onCommande={onCommande} />
+          <PanneauInfos projet={projet} onCommande={onCommande} />
+          <GestionAnnexes projet={projet} onCommande={onCommande} />
+        </aside>
+      </div>
+
+      {message !== null && (
+        <div className="message" role="alert">
+          {message}
+        </div>
+      )}
+    </div>
+  );
+}

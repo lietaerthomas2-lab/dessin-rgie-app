@@ -1,0 +1,27 @@
+{
+  "id": "canalisation-conduit",
+  "nom": "Canalisation dans un conduit",
+  "categorie": "canalisations",
+  "svg": "canalisation-conduit.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 0,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Canalisation dans un conduit"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "interrupteur-lampe-signalisation",
+  "nom": "Interrupteur à lampe de signalisation",
+  "categorie": "commandes",
+  "svg": "interrupteur-lampe-signalisation.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "interrupteur-lampe-signalisation.svg",
+    "role": "commande"
+  },
+  "description": "La lampe brille lorsque l’appareil desservi est en service.",
+  "article": {
+    "ref": "",
+    "designation": "Interrupteur à lampe de signalisation"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

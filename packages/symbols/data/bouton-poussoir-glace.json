@@ -1,0 +1,33 @@
+{
+  "id": "bouton-poussoir-glace",
+  "nom": "Bouton-poussoir à glace à briser",
+  "categorie": "commandes",
+  "svg": "bouton-poussoir-glace.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "bouton-poussoir-glace.svg",
+    "role": "commande"
+  },
+  "description": "Bouton-poussoir à accès protégé.",
+  "article": {
+    "ref": "",
+    "designation": "Bouton-poussoir à glace à briser"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

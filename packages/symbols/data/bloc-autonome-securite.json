@@ -1,0 +1,31 @@
+{
+  "id": "bloc-autonome-securite",
+  "nom": "Bloc autonome d’éclairage de sécurité",
+  "categorie": "éclairage",
+  "svg": "bloc-autonome-securite.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 250,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "bloc-autonome-securite.svg",
+    "role": "charge"
+  },
+  "article": {
+    "ref": "",
+    "designation": "Bloc autonome d’éclairage de sécurité"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

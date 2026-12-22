@@ -1,0 +1,28 @@
+{
+  "id": "disjoncteur-m2-o",
+  "nom": "Disjoncteur tripolaire M₂ + O",
+  "categorie": "protection",
+  "svg": "disjoncteur-m2-o.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 150,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "description": "Deux déclencheurs à maximum de courant et un à manque de tension.",
+  "article": {
+    "ref": "",
+    "designation": "Disjoncteur tripolaire M₂ + O"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

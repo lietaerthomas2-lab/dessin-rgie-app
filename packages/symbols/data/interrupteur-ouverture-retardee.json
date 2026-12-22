@@ -1,0 +1,32 @@
+{
+  "id": "interrupteur-ouverture-retardee",
+  "nom": "Interrupteur à ouverture retardée",
+  "categorie": "commandes",
+  "svg": "interrupteur-ouverture-retardee.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "interrupteur-ouverture-retardee.svg",
+    "role": "commande"
+  },
+  "article": {
+    "ref": "",
+    "designation": "Interrupteur à ouverture retardée"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

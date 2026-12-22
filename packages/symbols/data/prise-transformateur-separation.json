@@ -1,0 +1,33 @@
+{
+  "id": "prise-transformateur-separation",
+  "nom": "Prise avec transformateur de séparation (rasoir)",
+  "categorie": "prises",
+  "svg": "prise-transformateur-separation.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-transformateur-separation.svg",
+    "role": "charge"
+  },
+  "description": "Par exemple : socle de prise de courant pour rasoir.",
+  "article": {
+    "ref": "",
+    "designation": "Prise avec transformateur de séparation (rasoir)"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

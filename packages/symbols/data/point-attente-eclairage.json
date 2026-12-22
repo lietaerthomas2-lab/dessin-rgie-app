@@ -1,0 +1,32 @@
+{
+  "id": "point-attente-eclairage",
+  "nom": "Point d’attente d’éclairage avec canalisation",
+  "categorie": "éclairage",
+  "svg": "point-attente-eclairage.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 250,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "point-attente-eclairage.svg",
+    "role": "charge"
+  },
+  "description": "Représenté avec la canalisation électrique.",
+  "article": {
+    "ref": "",
+    "designation": "Point d’attente d’éclairage avec canalisation"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

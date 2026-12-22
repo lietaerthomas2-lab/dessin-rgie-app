@@ -1,0 +1,31 @@
+{
+  "id": "bouton-poussoir",
+  "nom": "Bouton poussoir",
+  "categorie": "commandes",
+  "svg": "bouton-poussoir.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "bouton-poussoir.svg",
+    "role": "commande"
+  },
+  "description": "Double cercle : bouton poussoir.",
+  "article": {
+    "ref": "",
+    "designation": "Bouton poussoir"
+  }
+}

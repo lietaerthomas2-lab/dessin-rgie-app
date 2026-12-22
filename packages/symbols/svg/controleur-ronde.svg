@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- RGIE livre 1, tableau 2.23 — redessiné, généré par outils/generer-tableau-2-23.mjs -->
+  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M40 40H160V160H40Z M100 62 a20 20 0 1 0 0.01 0 Z M88 96 H112 L122 142 H78 Z"/>
+  </g>
+</svg>

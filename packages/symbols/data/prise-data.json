@@ -1,0 +1,33 @@
+{
+  "id": "prise-data",
+  "nom": "Prise data",
+  "categorie": "prises",
+  "svg": "prise-data.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-data.svg",
+    "role": "charge"
+  },
+  "description": "Socle de prise data.",
+  "article": {
+    "ref": "",
+    "designation": "Prise data"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "prise-generale",
+  "nom": "Prise de courant (symbole général)",
+  "categorie": "prises",
+  "svg": "prise-generale.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-generale.svg",
+    "role": "charge"
+  },
+  "description": "Socle de prise de courant, symbole général.",
+  "article": {
+    "ref": "",
+    "designation": "Prise de courant (symbole général)"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

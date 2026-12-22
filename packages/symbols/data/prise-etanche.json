@@ -1,0 +1,33 @@
+{
+  "id": "prise-etanche",
+  "nom": "Prise semi-étanche, étanche ou hermétique",
+  "categorie": "prises",
+  "svg": "prise-etanche.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-etanche.svg",
+    "role": "charge"
+  },
+  "description": "La lettre h indique une prise hermétique.",
+  "article": {
+    "ref": "",
+    "designation": "Prise semi-étanche, étanche ou hermétique"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

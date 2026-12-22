@@ -1,0 +1,1274 @@
+{
+  "schemaVersion": 1,
+  "infos": {
+    "titre": "Exemple - Maison type",
+    "client": {
+      "nom": "Client Exemple",
+      "adresse": "Rue de l’Exemple 1, 1000 Bruxelles"
+    },
+    "dessinateur": {
+      "nom": "Mon entreprise",
+      "adresse": "Rue de l’Atelier 2, 1000 Bruxelles"
+    },
+    "controleur": {
+      "nom": "Bureau de contrôle"
+    },
+    "installation": {
+      "numeroCompteur": "1234567",
+      "amperageA": 40,
+      "tension": "mono_230"
+    },
+    "revision": 1,
+    "tableau": {
+      "nom": "TGBT",
+      "disjoncteurGeneral": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 32,
+        "pouvoirCoupureA": 10000
+      },
+      "cableAmont": "VOB E ca 2x10",
+      "cableCompteur": "XVB E ca 4x10",
+      "differentiels": [
+        {
+          "type": "A",
+          "sensibiliteMa": 300,
+          "calibreA": 40,
+          "poles": 2,
+          "pouvoirCoupureA": 10000,
+          "id": "d1"
+        },
+        {
+          "type": "A",
+          "sensibiliteMa": 30,
+          "calibreA": 40,
+          "poles": 2,
+          "pouvoirCoupureA": 3000,
+          "id": "d2"
+        }
+      ]
+    }
+  },
+  "etages": {
+    "rdc": {
+      "id": "rdc",
+      "nom": "Rez-de-chaussée"
+    }
+  },
+  "pieces": {},
+  "murs": {},
+  "elements": {
+    "e1": {
+      "id": "e1",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 400,
+        "y": 10
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cA",
+      "point": 1
+    },
+    "e2": {
+      "id": "e2",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 800,
+        "y": 20
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cA",
+      "point": 1
+    },
+    "e3": {
+      "id": "e3",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 1200,
+        "y": 30
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cA",
+      "point": 2
+    },
+    "e4": {
+      "id": "e4",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 1600,
+        "y": 40
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cA",
+      "point": 2
+    },
+    "e5": {
+      "id": "e5",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 2000,
+        "y": 50
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 1
+    },
+    "e6": {
+      "id": "e6",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 2400,
+        "y": 60
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 2
+    },
+    "e7": {
+      "id": "e7",
+      "etageId": "rdc",
+      "symboleId": "prise-triple-2p-t",
+      "position": {
+        "x": 2800,
+        "y": 70
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 3
+    },
+    "e8": {
+      "id": "e8",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 3200,
+        "y": 80
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 4
+    },
+    "e9": {
+      "id": "e9",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 3600,
+        "y": 90
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 4
+    },
+    "e10": {
+      "id": "e10",
+      "etageId": "rdc",
+      "symboleId": "spot-encastre",
+      "position": {
+        "x": 4000,
+        "y": 100
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 4
+    },
+    "e11": {
+      "id": "e11",
+      "etageId": "rdc",
+      "symboleId": "spot-encastre",
+      "position": {
+        "x": 4400,
+        "y": 110
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 4
+    },
+    "e12": {
+      "id": "e12",
+      "etageId": "rdc",
+      "symboleId": "spot-encastre",
+      "position": {
+        "x": 4800,
+        "y": 120
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 4
+    },
+    "e13": {
+      "id": "e13",
+      "etageId": "rdc",
+      "symboleId": "extracteur-air",
+      "position": {
+        "x": 5200,
+        "y": 130
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cB",
+      "point": 4
+    },
+    "e14": {
+      "id": "e14",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 5600,
+        "y": 140
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cC",
+      "point": 1
+    },
+    "e15": {
+      "id": "e15",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 6000,
+        "y": 150
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cD",
+      "point": 1
+    },
+    "e16": {
+      "id": "e16",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 6400,
+        "y": 160
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cD",
+      "point": 1
+    },
+    "e17": {
+      "id": "e17",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 6800,
+        "y": 170
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cE",
+      "point": 1
+    },
+    "e18": {
+      "id": "e18",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 7200,
+        "y": 180
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 1
+    },
+    "e19": {
+      "id": "e19",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 7600,
+        "y": 190
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 2
+    },
+    "e20": {
+      "id": "e20",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-mural",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 2
+    },
+    "e21": {
+      "id": "e21",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 400,
+        "y": 210
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 3
+    },
+    "e22": {
+      "id": "e22",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 800,
+        "y": 220
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 3
+    },
+    "e23": {
+      "id": "e23",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 1200,
+        "y": 230
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 4
+    },
+    "e24": {
+      "id": "e24",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 1600,
+        "y": 240
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 4
+    },
+    "e25": {
+      "id": "e25",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 2000,
+        "y": 250
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 5
+    },
+    "e26": {
+      "id": "e26",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 2400,
+        "y": 260
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 5
+    },
+    "e27": {
+      "id": "e27",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 2800,
+        "y": 270
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 6
+    },
+    "e28": {
+      "id": "e28",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 3200,
+        "y": 280
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cF",
+      "point": 6
+    },
+    "e29": {
+      "id": "e29",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 3600,
+        "y": 290
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cG",
+      "point": 1
+    },
+    "e30": {
+      "id": "e30",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4000,
+        "y": 300
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cG",
+      "point": 2
+    },
+    "e31": {
+      "id": "e31",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4400,
+        "y": 310
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cG",
+      "point": 3
+    },
+    "e32": {
+      "id": "e32",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4800,
+        "y": 320
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cG",
+      "point": 4
+    },
+    "e33": {
+      "id": "e33",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 5200,
+        "y": 330
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cH",
+      "point": 1
+    },
+    "e34": {
+      "id": "e34",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 5600,
+        "y": 340
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cH",
+      "point": 2
+    },
+    "e35": {
+      "id": "e35",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 6000,
+        "y": 350
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cI",
+      "point": 1
+    },
+    "e36": {
+      "id": "e36",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-va-et-vient",
+      "position": {
+        "x": 6400,
+        "y": 360
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cI",
+      "point": 2
+    },
+    "e37": {
+      "id": "e37",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 6800,
+        "y": 370
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cI",
+      "point": 2
+    },
+    "e38": {
+      "id": "e38",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 7200,
+        "y": 380
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cI",
+      "point": 3
+    },
+    "e39": {
+      "id": "e39",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 7600,
+        "y": 390
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cI",
+      "point": 3
+    },
+    "e40": {
+      "id": "e40",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 1
+    },
+    "e41": {
+      "id": "e41",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 400,
+        "y": 410
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 2
+    },
+    "e42": {
+      "id": "e42",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 800,
+        "y": 420
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 3
+    },
+    "e43": {
+      "id": "e43",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 1200,
+        "y": 430
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 4
+    },
+    "e44": {
+      "id": "e44",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 1600,
+        "y": 440
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 5
+    },
+    "e45": {
+      "id": "e45",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 2000,
+        "y": 450
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 6
+    },
+    "e46": {
+      "id": "e46",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 2400,
+        "y": 460
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 7
+    },
+    "e47": {
+      "id": "e47",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 2800,
+        "y": 470
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 8
+    },
+    "e48": {
+      "id": "e48",
+      "etageId": "rdc",
+      "symboleId": "prise-double-2p-t",
+      "position": {
+        "x": 3200,
+        "y": 480
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cJ",
+      "point": 9
+    },
+    "e49": {
+      "id": "e49",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 3600,
+        "y": 490
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cK",
+      "point": 1
+    },
+    "e50": {
+      "id": "e50",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4000,
+        "y": 500
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cL",
+      "point": 1
+    },
+    "e51": {
+      "id": "e51",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4400,
+        "y": 510
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cL",
+      "point": 2
+    },
+    "e52": {
+      "id": "e52",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4800,
+        "y": 520
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cL",
+      "point": 3
+    },
+    "e53": {
+      "id": "e53",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 5200,
+        "y": 530
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cL",
+      "point": 4
+    },
+    "e54": {
+      "id": "e54",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 5600,
+        "y": 540
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cM",
+      "point": 1
+    },
+    "e55": {
+      "id": "e55",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 6000,
+        "y": 550
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cM",
+      "point": 1
+    },
+    "e56": {
+      "id": "e56",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-va-et-vient",
+      "position": {
+        "x": 6400,
+        "y": 560
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cN",
+      "point": 1
+    },
+    "e57": {
+      "id": "e57",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 6800,
+        "y": 570
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cN",
+      "point": 1
+    },
+    "e58": {
+      "id": "e58",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 7200,
+        "y": 580
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cN",
+      "point": 2
+    },
+    "e59": {
+      "id": "e59",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 7600,
+        "y": 590
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cN",
+      "point": 2
+    },
+    "e60": {
+      "id": "e60",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cP",
+      "point": 1
+    },
+    "e61": {
+      "id": "e61",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 400,
+        "y": 610
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cP",
+      "point": 1
+    },
+    "e62": {
+      "id": "e62",
+      "etageId": "rdc",
+      "symboleId": "interrupteur-simple",
+      "position": {
+        "x": 800,
+        "y": 620
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cP",
+      "point": 2
+    },
+    "e63": {
+      "id": "e63",
+      "etageId": "rdc",
+      "symboleId": "point-lumineux-plafond",
+      "position": {
+        "x": 1200,
+        "y": 630
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cP",
+      "point": 2
+    },
+    "e64": {
+      "id": "e64",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 1600,
+        "y": 640
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 1
+    },
+    "e65": {
+      "id": "e65",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 2000,
+        "y": 650
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 2
+    },
+    "e66": {
+      "id": "e66",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 2400,
+        "y": 660
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 3
+    },
+    "e67": {
+      "id": "e67",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 2800,
+        "y": 670
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 4
+    },
+    "e68": {
+      "id": "e68",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 3200,
+        "y": 680
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 5
+    },
+    "e69": {
+      "id": "e69",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 3600,
+        "y": 690
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 6
+    },
+    "e70": {
+      "id": "e70",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4000,
+        "y": 700
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 7
+    },
+    "e71": {
+      "id": "e71",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4400,
+        "y": 710
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 8
+    },
+    "e72": {
+      "id": "e72",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 4800,
+        "y": 720
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 9
+    },
+    "e73": {
+      "id": "e73",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 5200,
+        "y": 730
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 10
+    },
+    "e74": {
+      "id": "e74",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 5600,
+        "y": 740
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 11
+    },
+    "e75": {
+      "id": "e75",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 6000,
+        "y": 750
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30,
+      "circuitId": "cQ",
+      "point": 12
+    },
+    "orph": {
+      "id": "orph",
+      "etageId": "rdc",
+      "symboleId": "prise-simple-2p-t",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "rotationDeg": 0,
+      "hauteurCm": 30
+    }
+  },
+  "ouvertures": {},
+  "escaliers": {},
+  "circuits": {
+    "cA": {
+      "id": "cA",
+      "nom": "Éclairage",
+      "lettre": "A",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "VOB E ca 3G2,5",
+      "differentielId": "d1"
+    },
+    "cB": {
+      "id": "cB",
+      "nom": "Prises et lumières séjour",
+      "lettre": "B",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 16,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 5G2,5",
+      "differentielId": "d1"
+    },
+    "cC": {
+      "id": "cC",
+      "nom": "Prise cuisine",
+      "lettre": "C",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 16,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "VOB E ca 3G2,5",
+      "differentielId": "d1"
+    },
+    "cD": {
+      "id": "cD",
+      "nom": "Éclairage cave",
+      "lettre": "D",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 16,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "VOB E ca 3G2,5",
+      "differentielId": "d1"
+    },
+    "cE": {
+      "id": "cE",
+      "nom": "Hall",
+      "lettre": "E",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 16,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "VOB E ca 3G2,5",
+      "differentielId": "d1"
+    },
+    "cF": {
+      "id": "cF",
+      "nom": "Rez",
+      "lettre": "F",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d1"
+    },
+    "cG": {
+      "id": "cG",
+      "nom": "Prises chambre 1",
+      "lettre": "G",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d1"
+    },
+    "cH": {
+      "id": "cH",
+      "nom": "Prises chambre 2",
+      "lettre": "H",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d1"
+    },
+    "cI": {
+      "id": "cI",
+      "nom": "Salle de bain",
+      "lettre": "I",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d2"
+    },
+    "cJ": {
+      "id": "cJ",
+      "nom": "Cuisine",
+      "lettre": "J",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 20,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d2"
+    },
+    "cK": {
+      "id": "cK",
+      "nom": "Hotte",
+      "lettre": "K",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 16,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d2"
+    },
+    "cL": {
+      "id": "cL",
+      "nom": "Prises bureau",
+      "lettre": "L",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d2"
+    },
+    "cM": {
+      "id": "cM",
+      "nom": "Éclairage bureau",
+      "lettre": "M",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "VOB E ca 3G2,5",
+      "differentielId": "d2"
+    },
+    "cN": {
+      "id": "cN",
+      "nom": "Éclairage chambre",
+      "lettre": "N",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "VOB E ca 3G2,5",
+      "differentielId": "d2"
+    },
+    "cO": {
+      "id": "cO",
+      "nom": "Réserve",
+      "lettre": "O",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "differentielId": "d2"
+    },
+    "cP": {
+      "id": "cP",
+      "nom": "Éclairage escalier",
+      "lettre": "P",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "VOB E ca 3G2,5",
+      "differentielId": "d2"
+    },
+    "cQ": {
+      "id": "cQ",
+      "nom": "Prises étage",
+      "lettre": "Q",
+      "disjoncteur": {
+        "poles": 2,
+        "courbe": "C",
+        "calibreA": 10,
+        "pouvoirCoupureA": 4500
+      },
+      "cable": "XVB E ca 3G2,5",
+      "differentielId": "d2"
+    }
+  },
+  "liaisons": {},
+  "influences": {}
+}

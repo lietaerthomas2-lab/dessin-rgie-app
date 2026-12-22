@@ -1,0 +1,33 @@
+{
+  "id": "commutateur-intermediaire",
+  "nom": "Commutateur intermédiaire",
+  "categorie": "commandes",
+  "svg": "commutateur-intermediaire.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "commutateur-intermediaire.svg",
+    "role": "commande"
+  },
+  "description": "Associé à deux va-et-vient, permet de commander un circuit d’un nombre quelconque d’endroits.",
+  "article": {
+    "ref": "",
+    "designation": "Commutateur intermédiaire"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

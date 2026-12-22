@@ -1,0 +1,33 @@
+{
+  "id": "prise-terre-protection",
+  "nom": "Prise avec contact de protection (terre)",
+  "categorie": "prises",
+  "svg": "prise-terre-protection.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-terre-protection.svg",
+    "role": "charge"
+  },
+  "description": "Socle avec contact pour conducteur de protection.",
+  "article": {
+    "ref": "",
+    "designation": "Prise avec contact de protection (terre)"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

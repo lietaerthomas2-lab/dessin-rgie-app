@@ -1,0 +1,25 @@
+{
+  "name": "dessin-rgie",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test --import ./scripts/alias.mjs \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
+    "typecheck": "node apps/web/scripts/generer-symboles.mjs && tsc -p tsconfig.json",
+    "dev": "npm run dev -w @dessin-rgie/web",
+    "build": "npm run build -w @dessin-rgie/web",
+    "e2e": "npm run e2e -w @dessin-rgie/web",
+    "reseau": "npm run reseau -w @dessin-rgie/web",
+    "portable": "node scripts/portable.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.0",
+    "@types/node": "^22.0.0"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "prise-double-2p-t",
+  "nom": "Prise double 2P+T",
+  "categorie": "prises",
+  "svg": "prise-double-2p-t.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "prise-double-2p-t.svg",
+    "role": "charge"
+  },
+  "description": "Deux prises côte à côte dans le même boîtier.",
+  "article": {
+    "ref": "",
+    "designation": "Prise double 2P+T"
+  }
+}

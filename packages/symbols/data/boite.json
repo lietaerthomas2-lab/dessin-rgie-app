@@ -1,0 +1,27 @@
+{
+  "id": "boite",
+  "nom": "Boîte (symbole général)",
+  "categorie": "appareillage",
+  "svg": "boite.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Boîte (symbole général)"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

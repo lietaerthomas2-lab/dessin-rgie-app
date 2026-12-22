@@ -1,0 +1,33 @@
+{
+  "id": "commutateur-double-allumage",
+  "nom": "Commutateur (double allumage)",
+  "categorie": "commandes",
+  "svg": "commutateur-double-allumage.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "commutateur-double-allumage.svg",
+    "role": "commande"
+  },
+  "description": "Établit ou interrompt séparément deux circuits d’un seul endroit.",
+  "article": {
+    "ref": "",
+    "designation": "Commutateur (double allumage)"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

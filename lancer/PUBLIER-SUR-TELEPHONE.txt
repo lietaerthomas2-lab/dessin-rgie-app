@@ -1,0 +1,52 @@
+﻿METTRE L'APPLICATION EN LIGNE POUR LE TELEPHONE (une seule fois, environ 15 minutes)
+===================================================================================
+
+Ce que ça fait : l'application est hébergée gratuitement sur GitHub (adresse du type
+https://VOTRE-NOM.github.io/dessin-rgie/). Seul le code du programme est en ligne.
+Vos dessins et les informations de vos clients restent dans le navigateur de chaque appareil.
+
+ETAPE 1 - Créer un compte GitHub (gratuit)
+  1. Allez sur https://github.com et cliquez sur "Sign up".
+  2. Choisissez un nom d'utilisateur simple (il apparaîtra dans l'adresse), une adresse e-mail, un mot de passe.
+  3. Confirmez votre e-mail (code reçu par message).
+
+ETAPE 2 - Créer le dépôt (le "dossier en ligne")
+  1. Connecté, cliquez sur le "+" en haut à droite > "New repository".
+  2. Repository name : dessin-rgie
+  3. Cochez "Public" (obligatoire pour l'hébergement gratuit).
+  4. NE cochez rien d'autre (pas de README). Cliquez "Create repository".
+
+ETAPE 3 - Envoyer les fichiers
+  1. Décompressez dessin-rgie.zip sur votre ordinateur (Extraire tout).
+  2. Sur la page du dépôt, cliquez sur "uploading an existing file".
+  3. Ouvrez le dossier décompressé "dessin-rgie", sélectionnez TOUT son contenu (Ctrl+A) et
+     glissez-le dans la page web.
+     ATTENTION : le dossier ".github" est parfois caché. Dans l'Explorateur Windows :
+     onglet "Affichage" > cochez "Éléments masqués". Sans ce dossier, rien ne se publie.
+  4. Attendez la fin du chargement, puis en bas : "Commit changes".
+     (Si GitHub refuse un grand nombre de fichiers d'un coup, envoyez les dossiers en
+     plusieurs fois : le principal est de ne pas oublier ".github".)
+
+ETAPE 4 - Activer la publication
+  1. Dans le dépôt : "Settings" (en haut) > "Pages" (menu de gauche).
+  2. Sous "Build and deployment" > "Source" : choisissez "GitHub Actions".
+  3. Allez dans l'onglet "Actions" : une ligne "Publier l'application" est en cours (rond jaune).
+     Attendez la coche verte (2 à 4 minutes). Si elle ne démarre pas : cliquez sur
+     "Publier l'application" à gauche, puis "Run workflow".
+  4. Retournez dans Settings > Pages : l'adresse de votre application est affichée.
+     Elle ressemble à https://VOTRE-NOM.github.io/dessin-rgie/
+
+ETAPE 5 - Sur le smartphone
+  - Android (Chrome) : ouvrez l'adresse > menu "..." > "Installer l'application" (ou "Ajouter à l'écran d'accueil").
+  - iPhone (Safari) : ouvrez l'adresse > bouton Partager > "Sur l'écran d'accueil".
+  - Ouvrez l'application une fois avec du réseau : elle fonctionne ensuite hors ligne.
+
+SI LA COCHE VERTE NE VIENT PAS
+  Cliquez sur la ligne rouge dans "Actions" et envoyez-moi une capture du message d'erreur.
+  La publication lance d'abord les tests puis la construction ; la cause est souvent un fichier oublié.
+
+MISE A JOUR
+  Quand je vous donne une nouvelle version, remplacez les fichiers du dépôt (même procédure d'envoi) :
+  la publication se refait toute seule.
+
+Vos projets ne se synchronisent pas entre appareils : exportez-les en .json pour les transférer.

@@ -1,0 +1,27 @@
+{
+  "id": "courant-alternatif-monophase",
+  "nom": "Courant alternatif monophasé",
+  "categorie": "généralités",
+  "svg": "courant-alternatif-monophase.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 0,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Courant alternatif monophasé"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "luminaire-interrupteur-incorpore",
+  "nom": "Luminaire avec interrupteur incorporé",
+  "categorie": "éclairage",
+  "svg": "luminaire-interrupteur-incorpore.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 250,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "unifilaire": {
+    "svg": "luminaire-interrupteur-incorpore.svg",
+    "role": "charge"
+  },
+  "description": "Luminaire avec interrupteur unipolaire incorporé.",
+  "article": {
+    "ref": "",
+    "designation": "Luminaire avec interrupteur incorporé"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

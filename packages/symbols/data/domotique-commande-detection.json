@@ -1,0 +1,28 @@
+{
+  "id": "domotique-commande-detection",
+  "nom": "Commande par détection",
+  "categorie": "domotique",
+  "svg": "domotique-commande-detection.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 110,
+  "faceMur": "bas",
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Commande par détection"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

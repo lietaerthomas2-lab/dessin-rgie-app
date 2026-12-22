@@ -1,0 +1,27 @@
+{
+  "id": "coffret-branchement",
+  "nom": "Coffret de branchement",
+  "categorie": "appareillage",
+  "svg": "coffret-branchement.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 100,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "article": {
+    "ref": "",
+    "designation": "Coffret de branchement"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}

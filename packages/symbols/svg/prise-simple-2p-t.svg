@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Redessiné d'après un schéma de référence ; à valider avec les symboles RGIE officiels -->
+  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="100" y1="190" x2="100" y2="130"/>
+    <path d="M55 95 Q100 165 145 95"/>
+    <path d="M40 80 V95 H160 V80"/>
+  </g>
+</svg>

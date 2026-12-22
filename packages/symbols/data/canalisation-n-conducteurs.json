@@ -1,0 +1,28 @@
+{
+  "id": "canalisation-n-conducteurs",
+  "nom": "Canalisation à n conducteurs",
+  "categorie": "canalisations",
+  "svg": "canalisation-n-conducteurs.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 0,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "description": "n donne toujours le nombre total de conducteurs de la canalisation.",
+  "article": {
+    "ref": "",
+    "designation": "Canalisation à n conducteurs"
+  },
+  "source": "RGIE livre 1, tableau 2.23"
+}
