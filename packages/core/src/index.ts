@@ -28,3 +28,5 @@ export * from './derive/elevation.ts';
 export * from './derive/coffrets.ts';
 export * from './derive/terre.ts';
 export * from './derive/influences.ts';
+export * from './geometry/arc.ts';
+export * from './geometry/presse-papier-plan.ts';

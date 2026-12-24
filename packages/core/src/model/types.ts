@@ -86,6 +86,8 @@ export interface Mur {
   a: Point;
   b: Point;
   epaisseurMm: number;
+  /** Mur courbe : tous les segments d'un même arc de cercle partagent cet identifiant (sélection groupée) */
+  arcId?: Id;
 }
 
 export interface Piece {

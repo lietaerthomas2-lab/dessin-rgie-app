@@ -26,6 +26,18 @@ const CHEMINS = {
   fermer: 'M6 6l12 12M18 6L6 18',
   ok: 'M5 12l5 5 9-10',
   lien: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
+  delta: 'M12 4L21 20H3z',
+  disjoncteur: 'M1 12H8M8 12L15 5M16 12H23M17 9l4 6M21 9l-4 6',
+  copier: 'M8 8h11v11H8zM5 16V5h11',
+  coller: 'M9 4h6v3H9zM7 5H5v15h14V5h-2M9 12h6M9 16h6',
+  multiple: 'M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4',
+  terre: 'M12 3v8M5 11h14M8 15h8M10.5 19h3',
+  barrette: 'M4 15h16M7 15V9M12 15V9M17 15V9',
+  principal: 'M4 12h16M4 8v8M20 8v8',
+  equipotentielle: 'M2 12h3M8 12h3M14 12h3M20 12h2',
+  arc: 'M4 19a10 10 0 0116 0M4 19h0M20 19h0',
+  horizontal: 'M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3',
+  vertical: 'M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3',
 } as const;
 
 export type NomIcone = keyof typeof CHEMINS;

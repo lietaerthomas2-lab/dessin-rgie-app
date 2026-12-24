@@ -59,6 +59,7 @@ export type Commande =
   | { type: 'supprimerSymbolePerso'; id: Id }
   | { type: 'ajouterMur'; mur: Mur }
   | { type: 'deplacerMur'; id: Id; a: Point; b: Point }
+  | { type: 'modifierMur'; id: Id; patch: { epaisseurMm?: number } }
   | { type: 'supprimerMur'; id: Id }
   | { type: 'ajouterElement'; element: Element }
   /** murId: un id = rattacher à ce mur ; null = détacher ; absent = inchangé */
@@ -202,6 +203,13 @@ export function appliquer(p: Projet, c: Commande): Projet {
       exiger(c.mur.etageId in p.etages, `Étage inconnu : ${c.mur.etageId}`);
       exiger(!(c.mur.id in p.murs), `Mur déjà existant : ${c.mur.id}`);
       return { ...p, murs: { ...p.murs, [c.mur.id]: c.mur } };
+    }
+    case 'modifierMur': {
+      const mur = p.murs[c.id];
+      exiger(mur !== undefined, `Mur inconnu : ${c.id}`);
+      const e = c.patch.epaisseurMm;
+      if (e !== undefined) exiger(Number.isFinite(e) && e >= 20 && e <= 2000, 'Épaisseur invalide (entre 20 et 2000 mm)');
+      return { ...p, murs: { ...p.murs, [c.id]: { ...mur, ...(e !== undefined && { epaisseurMm: Math.round(e) }) } } };
     }
     case 'deplacerMur': {
       const mur = p.murs[c.id];

@@ -65,6 +65,31 @@ ok('liaison équipotentielle : terminée avec Entrée, masse reliée affichée')
 // rotation d'un symbole : les conducteurs accrochés suivent
 await page.locator('[data-outil-terre="selection"]').click();
 const pointsAvant = await page.locator('svg.terre-svg [data-liaison-type="conducteur_principal"] polyline').first().getAttribute('points');
+// zoom : deux crans agrandissent le dessin (k augmente), 100 % ramène à l'ajustement
+const k0 = await k();
+await page.locator('[data-action="terre-zoom-plus"]').click(); await page.locator('[data-action="terre-zoom-plus"]').click();
+await page.waitForTimeout(150);
+assert.ok((await k()) > k0 * 1.5, 'le zoom agrandit');
+assert.match(await page.locator('[data-action="terre-zoom-ajuster"]').textContent(), /156/);
+ok('zoom du schéma de terre : + agrandit, le pourcentage s’affiche');
+// déplacer la vue : glisser sur le fond décale le dessin ; la molette zoome autour du pointeur
+{
+  const el0 = await page.locator('svg.terre-svg g[data-element-id]').first().boundingBox();
+  const zone = await page.locator('svg.terre-svg').boundingBox();
+  const fx = zone.x + 12, fy = zone.y + zone.height - 12;
+  await page.mouse.move(fx, fy); await page.mouse.down(); await page.mouse.move(fx + 60, fy - 40, { steps: 5 }); await page.mouse.up();
+  await page.waitForTimeout(100);
+  const el1 = await page.locator('svg.terre-svg g[data-element-id]').first().boundingBox();
+  assert.ok(Math.abs(el1.x - el0.x - 60) < 3 && Math.abs(el1.y - el0.y + 40) < 3, 'glisser sur le fond déplace la vue');
+  const kAvant = await k();
+  await page.mouse.move(zone.x + zone.width / 2, zone.y + zone.height / 2);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(150);
+  assert.ok((await k()) > kAvant, 'la molette zoome');
+  ok('schéma de terre : déplacement de la vue au glisser, zoom à la molette');
+}
+await page.locator('[data-action="terre-zoom-ajuster"]').click();
+await page.waitForTimeout(150);
 const sb = await page.locator('svg.terre-svg g[data-element-id]').first().boundingBox();
 await page.mouse.click(sb.x + sb.width / 2, sb.y + sb.height / 2);
 await page.locator('[data-action="terre-pivoter"]').click();
@@ -116,6 +141,24 @@ await page.waitForTimeout(100);
 assert.equal(await page.locator('svg.terre-svg [data-liaison-type="conducteur_principal"]').count(), 1);
 ok('supprimer puis annuler restitue le conducteur');
 
+// rectangle de sélection : bouton Multiple, glisser autour des symboles, supprimer la sélection
+await page.locator('[data-outil-terre="selection"]').click();
+await page.locator('[data-action="terre-multi"]').click();
+{
+  const z = await page.locator('svg.terre-svg').boundingBox();
+  await page.mouse.move(z.x + 4, z.y + 4); await page.mouse.down(); await page.mouse.move(z.x + z.width - 4, z.y + z.height - 4, { steps: 6 }); await page.mouse.up();
+  await page.waitForTimeout(150);
+  const n = await page.locator('[data-zone="terre-nb-selection"]').textContent();
+  assert.ok(Number(n) >= 1, 'le rectangle sélectionne des objets');
+  await page.locator('[data-action="terre-supprimer-selection"]').click();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('svg.terre-svg g[data-element-id]').count(), 0, 'la sélection multiple est supprimée');
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(150);
+  assert.ok((await page.locator('svg.terre-svg g[data-element-id]').count()) > 0, 'annuler rétablit');
+  ok('rectangle de sélection dans le schéma de terre');
+}
+
 // dossier : une page « Schéma de terre »
 await onglet('Dossier');
 await page.waitForSelector('[data-dossier-apercu]');
@@ -135,3 +178,4 @@ ok('la liste de matériel reprend piquet, barrette et conducteurs');
 assert.deepEqual(erreurs.filter((e) => !/accounts\.google|ERR_/.test(e)), [], 'aucune erreur console');
 ok('aucune erreur dans la console');
 await navigateur.close();
+

@@ -21,7 +21,7 @@ html, body, #racine { height: 100%; margin: 0; }
 body { overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; }
 
-.app { display: grid; grid-template-rows: auto 1fr; height: 100dvh; }
+.app { display: grid; grid-template-rows: auto auto 1fr; height: 100dvh; }
 
 /* ---------- en-tête ---------- */
 .entete {
@@ -68,14 +68,14 @@ button { font: inherit; color: inherit; }
 .centre { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .zone-plan { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #fff; }
 .plan { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
-.outil-mur .plan, .outil-symbole .plan, .outil-porte .plan, .outil-fenetre .plan, .outil-escalier .plan { cursor: crosshair; }
+.outil-mur .plan, .outil-arc .plan, .outil-symbole .plan, .outil-porte .plan, .outil-fenetre .plan, .outil-escalier .plan { cursor: crosshair; }
 .outil-selection .plan { cursor: default; }
 
 /* ---------- dessin ---------- */
 .grille-trait { fill: none; }
 .grille-trait.mineur { stroke: var(--grille-mineure); stroke-width: 1; }
 .grille-trait.majeur { stroke: var(--grille-majeure); stroke-width: 1; }
-.mur { stroke: var(--mur); stroke-linecap: square; fill: none; }
+.mur { stroke: var(--mur); stroke-linecap: square; fill: none; pointer-events: none; }
 .mur.selectionne { stroke: var(--accent); }
 .mur-cible { stroke: transparent; fill: none; stroke-linecap: round; pointer-events: stroke; }
 .outil-mur .mur-cible, .outil-symbole .mur-cible { pointer-events: none; }
@@ -293,10 +293,9 @@ button { font: inherit; color: inherit; }
 
 /* ---- unifilaire interactif ---- */
 .zone-unifilaire-complete { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
-.zone-unifilaire-complete > .zone-unifilaire { flex: 1; }
-.barre-unifilaire { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 12px; background: #fff; border-bottom: 1px solid var(--bord); }
-.barre-unifilaire .aide { margin: 0; flex: 1 1 260px; font-size: .8rem; }
-.barre-unifilaire button { min-height: 36px; padding: 4px 12px; font: inherit; border: 1px solid var(--bord); border-radius: 8px; background: #fff; cursor: pointer; }
+.zone-unifilaire-complete > .zone-unifilaire, .uni-centre > .zone-unifilaire { flex: 1; }
+.uni-aide-barre { flex: none; padding: 6px 12px; background: #fff; border-bottom: 1px solid var(--bord); }
+.uni-aide-barre .aide { margin: 0; font-size: .8rem; }
 .ajout-barre { flex: 1 1 100%; }
 .ajout-barre summary, .ajout-ligne summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-size: .9rem; font-weight: 600; }
 .grille-ajout { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; padding: 6px 0; max-height: 220px; overflow: auto; }
@@ -590,8 +589,8 @@ button { font: inherit; color: inherit; }
 
 /* schéma de terre */
 .schema-terre-vue { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; }
-.terre-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #d5dae0; }
-.terre-outils button[aria-pressed="true"] { background: var(--accent-doux, #e3eeff); border-color: var(--accent, #1f6feb); }
+.terre-aide-barre { flex: none; min-height: calc(2.8em + 12px); box-sizing: border-box; padding: 6px 12px; border-bottom: 1px solid #d5dae0; background: #fff; }
+.terre-aide-barre .aide { margin: 0; font-size: .8rem; }
 .terre-corps { flex: 1; min-height: 0; display: flex; }
 .terre-dessin { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
 .terre-svg { display: block; touch-action: none; background: #fff; }
@@ -729,3 +728,46 @@ button { font: inherit; color: inherit; }
 .modale-corps h2 { margin: 0; font-size: 18px; }
 .dxf-apercu { width: 100%; height: 220px; background: #f7f9fb; border: 1px solid #d6dce3; border-radius: 8px; }
 .photo-apercu { height: auto; max-height: 360px; cursor: crosshair; }
+
+/* colonne d'outils à icônes (unifilaire, schéma de terre) */
+.colonne-outils { flex: none; width: 84px; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--surface); border-right: 1px solid var(--bord); overflow-y: auto; box-sizing: border-box; }
+.colonne-outils .outil-bouton { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 5px 2px; background: transparent; border: 1px solid transparent; border-radius: 10px; cursor: pointer; font-size: 11px; color: var(--texte-doux); font-family: inherit; }
+.colonne-outils .outil-bouton:hover:not(:disabled) { background: var(--fond); }
+.colonne-outils .outil-bouton[aria-pressed='true'] { background: var(--accent-doux); color: var(--accent); border-color: #b9d3ff; font-weight: 600; }
+.colonne-outils .outil-bouton.danger { color: #b3261e; }
+.colonne-outils .outil-bouton:disabled { opacity: .4; cursor: default; }
+.colonne-outils .outil-bouton.compact { min-height: 36px; }
+.colonne-outils .outils-titre { margin: 2px 0 0; font-size: 11px; color: var(--texte-doux); text-align: center; opacity: .8; }
+.colonne-outils .outils-sep { height: 1px; background: var(--bord); margin: 3px 6px; flex: none; }
+.colonne-outils .uni-nb-selection { font-size: 11px; text-align: center; margin: 0; }
+.colonne-outils .outil-zoom { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.colonne-outils .outil-zoom-pct { min-height: 30px; font: inherit; font-size: 12px; font-weight: 600; border: 0; background: transparent; cursor: pointer; }
+.colonne-outils .outils-case { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--texte-doux); }
+.zone-unifilaire-complete.uni-avec-colonne { flex-direction: row; }
+.uni-centre { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.uni-panneau-symboles { position: absolute; left: 8px; top: 40px; z-index: 12; width: min(420px, calc(100% - 16px)); max-height: 70%; overflow: auto; padding: 8px 10px; background: #fff; border: 1px solid var(--bord); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+.uni-panneau-entete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.uni-panneau-entete button { min-height: 32px; min-width: 32px; border: 1px solid var(--bord); border-radius: 8px; background: #fff; cursor: pointer; font-size: 18px; }
+.terre-svg { touch-action: none; display: block; }
+.terre-svg.outil-selection { cursor: grab; }
+.terre-svg.mode-rect { cursor: crosshair; }
+@media (max-width: 1100px) {
+  .zone-unifilaire-complete.uni-avec-colonne, .schema-terre-vue .terre-ligne { flex-direction: column-reverse; }
+  .colonne-outils { width: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-top: 1px solid var(--bord); align-items: center; }
+  .colonne-outils .outil-bouton { min-width: 60px; }
+  .colonne-outils .outils-sep { width: 1px; height: 40px; margin: 0 4px; }
+  .colonne-outils .outils-titre { display: none; }
+}
+
+.bandeau-epaisseur { top: auto; bottom: 8px; pointer-events: auto; }
+.champ-inline { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; }
+.champ-inline input { width: 70px; min-height: 28px; padding: 2px 6px; font: inherit; border: 1px solid var(--bord); border-radius: 6px; }
+.commandes-vue button:disabled { opacity: .4; cursor: default; }
+
+/* onglets tout en haut, au-dessus de la barre des étages ; colonne d'outils propre à chaque onglet */
+.app > .onglets { padding: 6px 12px 0; }
+.corps.sans-outils { grid-template-columns: minmax(0, 1fr) 300px; }
+@media (max-width: 1100px) { .corps.sans-outils { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); } }
+.ev-multi { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.ev-multi button.actif { background: var(--accent-doux); color: var(--accent); border-color: #b9d3ff; font-weight: 600; }
+.ev-svg.mode-rect { cursor: crosshair; }

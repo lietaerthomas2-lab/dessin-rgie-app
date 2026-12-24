@@ -23,6 +23,7 @@ import { positionParDefaut } from '../lib/aplacer.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
 import { AjoutSymbole } from './AjoutSymbole.tsx';
+import { BoutonOutil, ColonneOutils, SeparateurOutils, TitreOutils } from './ColonneOutils.tsx';
 import { ChampsDisjoncteur, ChampTexte, DISJONCTEUR_PAR_DEFAUT } from './Champs.tsx';
 import { EditeurCircuit } from './EditeurCircuit.tsx';
 import { DIFFERENTIEL_PAR_DEFAUT, EditeurDifferentiel } from './EditeurDifferentiel.tsx';
@@ -534,6 +535,7 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
   const [survol, setSurvol] = useState<Depot | null>(null);
   const presse = useRef<Presse | null>(null);
   const zone = useRef<HTMLDivElement>(null);
+  const [panneauSymboles, setPanneauSymboles] = useState(false);
   const [multi, setMulti] = useState(false);
   const [selection, setSelection] = useState<Selection>(SELECTION_VIDE);
   const [lasso, setLasso] = useState<{ x0: number; y0: number; x1: number; y1: number; ajoute: boolean } | null>(null);
@@ -733,7 +735,9 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
       for (const e of Object.values(projet.elements)) if (e.circuitId === cid) commandes.push(clone(e, nid, points.get(e.id) ?? 1));
     }
     // symboles seuls : dans le circuit sélectionné s'il n'y en a qu'un, sinon dans leur circuit d'origine, sur de nouvelles lignes
-    const cibleUnique = clip.circuits.length === 0 && selValide.circuits.length === 1 ? selValide.circuits[0] : undefined;
+    // « l'endroit sélectionné » : le circuit choisi (clic sur le circuit) ou celui du symbole choisi
+    const circuitsVises = new Set<Id>([...selValide.circuits, ...selValide.elements.map((id) => projet.elements[id]?.circuitId).filter((c): c is Id => c !== undefined)]);
+    const cibleUnique = clip.circuits.length === 0 && circuitsVises.size === 1 ? [...circuitsVises][0] : undefined;
     const lignes = new Map<string, number>();
     const suivants = new Map<Id, number>();
     for (const eid of clip.elements) {
@@ -965,7 +969,55 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
   };
 
   return (
-    <div className="zone-unifilaire-complete">
+    <div className="zone-unifilaire-complete uni-avec-colonne">
+      <ColonneOutils className="barre-unifilaire" label={T.unifilaireOutils}>
+        <TitreOutils>{T.outilsAjouter}</TitreOutils>
+        <BoutonOutil icone="symbole" texte={T.outilSymbole} nom={T.ajouterSymbole} actif={panneauSymboles || ajout !== null} donnees={{ 'data-action': 'uni-symbole' }} onClick={() => setPanneauSymboles((o) => !o)} />
+        {tableauAffiche === undefined && (
+          <BoutonOutil
+            icone="delta"
+            texte={T.outilDiff}
+            nom={T.plusDifferentiel}
+            donnees={{ 'data-action': 'uni-differentiel' }}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              ajouterDifferentiel(r.right + 4, r.top);
+            }}
+          />
+        )}
+        <BoutonOutil
+          icone="disjoncteur"
+          texte={T.outilDisj}
+          nom={T.plusDisjoncteur}
+          donnees={{ 'data-action': 'uni-disjoncteur' }}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            ajouterCircuit(derniersDiffs[derniersDiffs.length - 1]?.id, r.right + 4, r.top);
+          }}
+        />
+        {ajout !== null && <BoutonOutil icone="fermer" texte={T.annulerAjout} onClick={() => setAjout(null)} />}
+        <SeparateurOutils />
+        <TitreOutils>{T.outilsSelection}</TitreOutils>
+        <BoutonOutil icone="multiple" texte={T.outilMultiple} nom={T.selectionMultiple} titre={T.selectionMultipleAide} actif={multi} donnees={{ 'data-action': 'multi' }} onClick={() => setMulti((m) => !m)} />
+        <BoutonOutil icone="copier" texte={T.copier} desactive={nbSel === 0} donnees={{ 'data-action': 'copier' }} onClick={copier} />
+        <BoutonOutil icone="coller" texte={T.coller} desactive={presse_papiers.elements.length + presse_papiers.circuits.length === 0} donnees={{ 'data-action': 'coller' }} onClick={coller} />
+        {nbSel > 0 && (
+          <span className="aide uni-nb-selection" data-zone="nb-selection">
+            {nbSel} {nbSel > 1 ? T.selectionnes : T.selectionne}
+          </span>
+        )}
+        <BoutonOutil icone="supprimer" texte={T.outilSupprimer} nom={T.supprimerSelection} danger desactive={nbSel === 0} donnees={{ 'data-action': 'supprimer-selection' }} onClick={supprimerSelection} />
+        <BoutonOutil icone="fermer" texte={T.outilDeselect} nom={T.deselectionner} desactive={nbSel === 0} donnees={{ 'data-action': 'deselectionner' }} onClick={toutDeselectionner} />
+        <SeparateurOutils />
+        <div className="outil-zoom" role="group" aria-label={T.zoom}>
+          <BoutonOutil icone="plus" texte="" nom={T.zoomPlus} compact donnees={{ 'data-action': 'zoom-plus' }} onClick={() => zoomer(1.25)} />
+          <button type="button" className="outil-zoom-pct" data-action="zoom-ajuster" title={T.zoomAjuster} onClick={() => setZoom(1)}>
+            {Math.round(zoom * 100)} %
+          </button>
+          <BoutonOutil icone="moins" texte="" nom={T.zoomMoins} compact donnees={{ 'data-action': 'zoom-moins' }} onClick={() => zoomer(1 / 1.25)} />
+        </div>
+      </ColonneOutils>
+      <div className="uni-centre">
       {lasso !== null && <div className="uni-lasso" style={{ left: Math.min(lasso.x0, lasso.x1), top: Math.min(lasso.y0, lasso.y1), width: Math.abs(lasso.x1 - lasso.x0), height: Math.abs(lasso.y1 - lasso.y0) }} />}
       {choixBarre !== null && (
         <>
@@ -1074,69 +1126,26 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
           </div>
         </details>
       )}
-      <div className="barre-unifilaire">
+      <div className="uni-aide-barre">
         <p className="aide">{ajout !== null ? T.ajoutActif : T.aideUnifilaire}</p>
-        <details className="ajout-barre" open={ajout !== null}>
-          <summary>{T.ajouterSymbole}</summary>
-          <AjoutSymbole actif={ajout} onChoisir={(id) => setAjout((a) => (a === id ? null : id))} />
-        </details>
-        {tableauAffiche === undefined && (
-          <button
-            type="button"
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              ajouterDifferentiel(r.left, r.bottom + 4);
-            }}
-          >
-            {T.plusDifferentiel}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            ajouterCircuit(derniersDiffs[derniersDiffs.length - 1]?.id, r.left, r.bottom + 4);
-          }}
-        >
-          {T.plusDisjoncteur}
-        </button>
-        {ajout !== null && (
-          <button type="button" onClick={() => setAjout(null)}>
-            {T.annulerAjout}
-          </button>
-        )}
-        <span className="uni-multi" role="group" aria-label={T.selectionMultiple}>
-          <button type="button" data-action="multi" aria-pressed={multi} title={T.selectionMultipleAide} onClick={() => setMulti((m) => !m)}>
-            {T.selectionMultiple}
-          </button>
-          <button type="button" data-action="copier" disabled={nbSel === 0} onClick={copier}>
-            {T.copier}
-          </button>
-          <button type="button" data-action="coller" disabled={presse_papiers.elements.length + presse_papiers.circuits.length === 0} onClick={coller}>
-            {T.coller}
-          </button>
-          <span className="aide uni-nb-selection" data-zone="nb-selection">
-            {nbSel} {nbSel > 1 ? T.selectionnes : T.selectionne}
-          </span>
-          <button type="button" data-action="supprimer-selection" className="danger" disabled={nbSel === 0} onClick={supprimerSelection}>
-            {T.supprimerSelection}
-          </button>
-          <button type="button" data-action="deselectionner" disabled={nbSel === 0} onClick={toutDeselectionner}>
-            {T.deselectionner}
-          </button>
-        </span>
-        <span className="uni-zoom" role="group" aria-label={T.zoom}>
-          <button type="button" data-action="zoom-moins" aria-label={T.zoomMoins} onClick={() => zoomer(1 / 1.25)}>
-            −
-          </button>
-          <button type="button" data-action="zoom-ajuster" title={T.zoomAjuster} onClick={() => setZoom(1)}>
-            {Math.round(zoom * 100)} %
-          </button>
-          <button type="button" data-action="zoom-plus" aria-label={T.zoomPlus} onClick={() => zoomer(1.25)}>
-            +
-          </button>
-        </span>
       </div>
+      {panneauSymboles && (
+        <div className="uni-panneau-symboles" role="dialog" aria-label={T.ajouterSymbole}>
+          <div className="uni-panneau-entete">
+            <strong>{T.ajouterSymbole}</strong>
+            <button type="button" aria-label={T.fermer} onClick={() => setPanneauSymboles(false)}>
+              ×
+            </button>
+          </div>
+          <AjoutSymbole
+            actif={ajout}
+            onChoisir={(id) => {
+              setAjout((a) => (a === id ? null : id));
+              setPanneauSymboles(false);
+            }}
+          />
+        </div>
+      )}
       <div
         ref={zone}
         className={`zone-unifilaire${ajout !== null ? ' mode-ajout' : ''}${multi ? ' mode-multi' : ''}`}
@@ -1175,6 +1184,7 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
           </PageA4>
           );
         })}
+      </div>
       </div>
 
       {glisse !== null && (

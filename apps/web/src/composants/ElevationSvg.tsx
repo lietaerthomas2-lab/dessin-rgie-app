@@ -7,6 +7,8 @@ export type SelectionVue = { type: 'element' | 'ouverture' | 'passe'; id: Id } |
 interface Props {
   vue: VueElevation;
   selection?: SelectionVue;
+  /** Sélection multiple (rectangle) : identifiants d'éléments, d'ouvertures et de passages */
+  multiple?: readonly Id[];
   /** Positions provisoires pendant un glissement */
   apercu?: { type: 'element' | 'ouverture'; id: Id; x: number; y?: number } | null;
   /** Taille de texte imposée (mm du dessin), pour une impression à l'échelle */
@@ -71,11 +73,11 @@ export function cadreVue(v: VueElevation, police?: number) {
   return { x: -m.gauche, y: -m.haut, w: v.longueurMm + m.gauche + m.droite, h: v.hauteurMm + m.haut + m.bas };
 }
 
-export function ElevationSvg({ vue: v, selection = null, apercu = null, police, couleurDe, tracage = null, legende = false }: Props) {
+export function ElevationSvg({ vue: v, selection = null, multiple = [], apercu = null, police, couleurDe, tracage = null, legende = false }: Props) {
   const H = v.hauteurMm;
   const L = v.longueurMm;
   const fs = taillePolice(v, police);
-  const sel = (type: 'element' | 'ouverture' | 'passe', id: Id) => selection?.type === type && selection.id === id;
+  const sel = (type: 'element' | 'ouverture' | 'passe', id: Id) => (selection?.type === type && selection.id === id) || multiple.includes(id);
   const yBas = H + fs * 1.6;
   return (
     <g className="elevation">

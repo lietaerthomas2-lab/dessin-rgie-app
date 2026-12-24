@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Commande, Projet } from '@dessin-rgie/core';
-import { NOMS_PIECES_COURANTS, commandesDeplacerMur, distance, etiquettesElements, extremiteALongueur, liensCommande, numerosPoints, prochainPoint } from '@dessin-rgie/core';
+import { NOMS_PIECES_COURANTS, commandesDeplacerMur, commandesRedresserMurs, distance, etiquettesElements, extremiteALongueur, liensCommande, numerosPoints, prochainPoint } from '@dessin-rgie/core';
 import { formaterLongueur } from '../lib/magnetisme.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
@@ -111,10 +111,39 @@ export function PanneauSelection({ projet, selection, onCommande }: Props) {
     if (mur === undefined) return null;
     return cadre(
       <>
-        <dl className="fiche">
-          <dt>{T.epaisseur}</dt>
-          <dd>{mur.epaisseurMm} mm</dd>
-        </dl>
+        <ChampNombre
+          label={T.epaisseurMm}
+          valeur={mur.epaisseurMm}
+          min={20}
+          step={10}
+          onValider={(v) => onCommande({ type: 'modifierMur', id: mur.id, patch: { epaisseurMm: v } })}
+        />
+        {mur.arcId === undefined && (
+          <div className="actions">
+            <button
+              type="button"
+              data-action="mur-horizontal"
+              title={T.murHorizontal}
+              onClick={() => {
+                const cmds = commandesRedresserMurs(projet, [mur.id], 'horizontal');
+                if (cmds.length > 0) onCommande({ type: 'lot', commandes: cmds });
+              }}
+            >
+              <Icone nom="horizontal" /> {T.murHorizontalCourt}
+            </button>
+            <button
+              type="button"
+              data-action="mur-vertical"
+              title={T.murVertical}
+              onClick={() => {
+                const cmds = commandesRedresserMurs(projet, [mur.id], 'vertical');
+                if (cmds.length > 0) onCommande({ type: 'lot', commandes: cmds });
+              }}
+            >
+              <Icone nom="vertical" /> {T.murVerticalCourt}
+            </button>
+          </div>
+        )}
         <ChampNombre
           label={T.longueurCm}
           valeur={cm(distance(mur.a, mur.b))}

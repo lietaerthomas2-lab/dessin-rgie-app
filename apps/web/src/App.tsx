@@ -39,7 +39,11 @@ export function App() {
   const ETAGE = etageChoisi in projet.etages ? etageChoisi : (Object.keys(projet.etages)[0] ?? 'rdc');
 
   const [vueActive, setVueActive] = useState<'plan' | 'unifilaire' | 'canevas' | 'liste' | 'galerie' | 'elevations' | 'terre' | 'influences' | 'dossier'>('plan');
+  const [modeRectangle, setModeRectangle] = useState(false);
   const [outil, setOutil] = useState<Outil>('mur');
+  useEffect(() => {
+    if (outil !== 'selection') setModeRectangle(false);
+  }, [outil]);
   const [symboleId, setSymboleId] = useState<string | null>(listeSymboles[0]?.id ?? null);
   const [selectionBrute, setSelection] = useState<Selection>(null);
   const [grille, setGrille] = useState(true);
@@ -271,15 +275,51 @@ export function App() {
         </span>
       </header>
 
-      <div className={vueActive === 'plan' && outil === 'symbole' ? 'corps avec-palette' : 'corps'}>
-        <nav onClickCapture={() => setVueActive('plan')} className="outils" aria-label="Outils">
+      <div className="onglets" role="tablist">
+        <button type="button" role="tab" aria-selected={vueActive === 'plan'} onClick={() => setVueActive('plan')}>
+          {T.ongletPlan}
+        </button>
+        <button type="button" role="tab" aria-selected={vueActive === 'unifilaire' || vueActive === 'canevas'} onClick={() => setVueActive('unifilaire')}>
+          {T.ongletUnifilaire}
+        </button>
+        <button type="button" role="tab" aria-selected={vueActive === 'elevations'} onClick={() => setVueActive('elevations')}>
+          {T.ongletElevations}
+        </button>
+        <button type="button" role="tab" aria-selected={vueActive === 'terre'} onClick={() => setVueActive('terre')}>
+          {T.ongletTerre}
+        </button>
+        <button type="button" role="tab" aria-selected={vueActive === 'influences'} onClick={() => setVueActive('influences')}>
+          {T.ongletInfluences}
+        </button>
+        <button type="button" role="tab" aria-selected={vueActive === 'dossier'} onClick={() => setVueActive('dossier')}>
+          {T.ongletDossier}
+        </button>
+        <button type="button" role="tab" aria-selected={vueActive === 'liste'} onClick={() => setVueActive('liste')}>
+          {T.ongletListe}
+        </button>
+        <button type="button" role="tab" aria-selected={vueActive === 'galerie'} onClick={() => setVueActive('galerie')}>
+          {T.ongletGalerie}
+        </button>
+      </div>
+
+      <div className={vueActive === 'plan' ? (outil === 'symbole' ? 'corps avec-palette' : 'corps') : 'corps sans-outils'}>
+        {vueActive === 'plan' && (
+        <nav className="outils" aria-label="Outils">
           <button type="button" aria-pressed={outil === 'selection'} onClick={() => setOutil('selection')}>
             <Icone nom="selection" />
             <span>{T.outilSelection}</span>
           </button>
+          <button type="button" data-action="plan-multi-mode" aria-pressed={modeRectangle} title={T.rectangleSelection} onClick={() => { setOutil('selection'); setModeRectangle((m) => !m); }}>
+            <Icone nom="multiple" />
+            <span>{T.outilMultiple}</span>
+          </button>
           <button type="button" aria-pressed={outil === 'mur'} onClick={() => setOutil('mur')}>
             <Icone nom="mur" />
             <span>{T.outilMur}</span>
+          </button>
+          <button type="button" aria-pressed={outil === 'arc'} onClick={() => setOutil('arc')}>
+            <Icone nom="arc" />
+            <span>{T.outilArc}</span>
           </button>
           <button type="button" aria-pressed={outil === 'porte'} onClick={() => setOutil('porte')}>
             <Icone nom="porte" />
@@ -326,38 +366,13 @@ export function App() {
             <span>{T.ortho}</span>
           </button>
         </nav>
+        )}
 
         {vueActive === 'plan' && outil === 'symbole' && <Palette symboleId={symboleId} onChoisir={choisirSymbole} />}
         <main className="centre">
           {(vueActive === 'plan' || vueActive === 'unifilaire' || vueActive === 'canevas' || vueActive === 'elevations' || vueActive === 'terre') && (
             <BarreEtages projet={projet} etageId={ETAGE} onChoisir={choisirEtage} onCommande={onCommande} />
           )}
-          <div className="onglets" role="tablist">
-            <button type="button" role="tab" aria-selected={vueActive === 'plan'} onClick={() => setVueActive('plan')}>
-              {T.ongletPlan}
-            </button>
-            <button type="button" role="tab" aria-selected={vueActive === 'unifilaire' || vueActive === 'canevas'} onClick={() => setVueActive('unifilaire')}>
-              {T.ongletUnifilaire}
-            </button>
-            <button type="button" role="tab" aria-selected={vueActive === 'elevations'} onClick={() => setVueActive('elevations')}>
-              {T.ongletElevations}
-            </button>
-            <button type="button" role="tab" aria-selected={vueActive === 'terre'} onClick={() => setVueActive('terre')}>
-              {T.ongletTerre}
-            </button>
-            <button type="button" role="tab" aria-selected={vueActive === 'influences'} onClick={() => setVueActive('influences')}>
-              {T.ongletInfluences}
-            </button>
-            <button type="button" role="tab" aria-selected={vueActive === 'dossier'} onClick={() => setVueActive('dossier')}>
-              {T.ongletDossier}
-            </button>
-            <button type="button" role="tab" aria-selected={vueActive === 'liste'} onClick={() => setVueActive('liste')}>
-              {T.ongletListe}
-            </button>
-            <button type="button" role="tab" aria-selected={vueActive === 'galerie'} onClick={() => setVueActive('galerie')}>
-              {T.ongletGalerie}
-            </button>
-          </div>
           {(vueActive === 'unifilaire' || vueActive === 'canevas') && (
             <div className="uni-mode" role="group" aria-label={T.modeUniAide}>
               <button type="button" data-mode="page" aria-pressed={vueActive === 'unifilaire'} onClick={() => setVueActive('unifilaire')}>
@@ -389,6 +404,8 @@ export function App() {
             onCommande={onCommande}
             onMessage={afficherMessage}
             ajustement={ajustement}
+            modeRectangle={modeRectangle}
+            onModeRectangle={setModeRectangle}
           />}
         </main>
 

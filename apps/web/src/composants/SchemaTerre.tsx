@@ -17,6 +17,8 @@ import type { Commande, Extremite, Id, Liaison, Point, Projet, TypeLiaison } fro
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
 import { ChampTexte } from './Champs.tsx';
+import { BoutonOutil, ColonneOutils, SeparateurOutils } from './ColonneOutils.tsx';
+import type { NomIcone } from './Icones.tsx';
 import { boiteSchemaTerre, SchemaTerreSvg } from './SchemaTerreSvg.tsx';
 import type { TraceEnCours } from './SchemaTerreSvg.tsx';
 
@@ -41,6 +43,12 @@ interface Trace {
 
 type Glisse = { type: 'element'; id: Id; dx: number; dy: number; point: Point; bouge: boolean } | { type: 'via'; liaisonId: Id; index: number; point: Point; bouge: boolean };
 
+interface VueTerre {
+  cx: number;
+  cy: number;
+  zoom: number;
+}
+
 const metres = (mm: number) => `${(Math.round(mm / 100) / 10).toLocaleString('fr-BE')} m`;
 
 export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
@@ -55,6 +63,14 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
   const [masseLibre, setMasseLibre] = useState('');
   const [glisse, setGlisse] = useState<Glisse | null>(null);
   const [taille, setTaille] = useState({ w: 800, h: 600 });
+  const [vue, setVue] = useState<VueTerre | null>(null);
+  const [modeRect, setModeRect] = useState(false);
+  const [rect, setRect] = useState<{ a: Point; b: Point } | null>(null);
+  const [multi, setMulti] = useState<{ elements: Id[]; liaisons: Id[] }>({ elements: [], liaisons: [] });
+  const panRef = useRef<{ sx: number; sy: number; v0: VueTerre } | null>(null);
+  const rectRef = useRef<{ a: Point; b: Point } | null>(null);
+  const pointeurs = useRef(new Map<number, { x: number; y: number }>());
+  const pinceRef = useRef<{ dist0: number; mid0: { x: number; y: number }; v0: VueTerre } | null>(null);
   const conteneur = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const glisseRef = useRef<Glisse | null>(null);
@@ -91,7 +107,38 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
   const boite = useMemo(() => boiteSchemaTerre(projetAffiche, etageId), [projetAffiche, etageId]);
   const L = Math.max(1, boite.x1 - boite.x0);
   const H = Math.max(1, boite.y1 - boite.y0);
-  const k = Math.min(taille.w / L, taille.h / H);
+  const kAjuste = Math.min(taille.w / L, taille.h / H);
+  const vueEff: VueTerre = vue ?? { cx: (boite.x0 + boite.x1) / 2, cy: (boite.y0 + boite.y1) / 2, zoom: 1 };
+  const zoom = vueEff.zoom;
+  const k = kAjuste * zoom;
+  const vbL = taille.w / k;
+  const vbH = taille.h / k;
+  const vbX = vueEff.cx - vbL / 2;
+  const vbY = vueEff.cy - vbH / 2;
+  const bornerZoom = (z: number) => Math.min(16, Math.max(0.25, Math.round(z * 100) / 100));
+  /** Change le zoom en gardant fixe le point d'écran (px, py), relatif au dessin. */
+  const zoomerVers = (facteur: number, px: number, py: number) => {
+    const v = vueEff;
+    const z = bornerZoom(v.zoom * facteur);
+    const wx = v.cx + (px - taille.w / 2) / (kAjuste * v.zoom);
+    const wy = v.cy + (py - taille.h / 2) / (kAjuste * v.zoom);
+    setVue({ zoom: z, cx: wx - (px - taille.w / 2) / (kAjuste * z), cy: wy - (py - taille.h / 2) / (kAjuste * z) });
+  };
+  const zoomer = (facteur: number) => zoomerVers(facteur, taille.w / 2, taille.h / 2);
+  // molette : zoom autour du pointeur
+  const zoomerRef = useRef(zoomerVers);
+  zoomerRef.current = zoomerVers;
+  useEffect(() => {
+    const el = conteneur.current;
+    if (el === null) return;
+    const molette = (ev: WheelEvent) => {
+      ev.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoomerRef.current(ev.deltaY < 0 ? 1.15 : 1 / 1.15, ev.clientX - r.left, ev.clientY - r.top);
+    };
+    el.addEventListener('wheel', molette, { passive: false });
+    return () => el.removeEventListener('wheel', molette);
+  }, []);
   const analyse = useMemo(() => analyserTerre(projet, bibliotheque), [projet]);
   const liaisons = useMemo(() => liaisonsTerre(projet, bibliotheque, etageId), [projet, etageId]);
   const elementsEtage = useMemo(() => elementsTerre(projet, bibliotheque, etageId), [projet, etageId]);
@@ -178,7 +225,34 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
     setOutil('selection');
   };
 
+  const demarrerPan = (e: PointerReact<SVGSVGElement>) => {
+    svgRef.current?.setPointerCapture(e.pointerId);
+    panRef.current = { sx: e.clientX, sy: e.clientY, v0: vueEff };
+  };
+
+  const relatif = (p: { x: number; y: number }) => {
+    const r = conteneur.current?.getBoundingClientRect();
+    return { x: p.x - (r?.left ?? 0), y: p.y - (r?.top ?? 0) };
+  };
+
   const surBas = (e: PointerReact<SVGSVGElement>) => {
+    pointeurs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointeurs.current.size === 2) {
+      // deux doigts : pincement (zoom) et déplacement de la vue
+      glisseRef.current = null;
+      setGlisse(null);
+      panRef.current = null;
+      rectRef.current = null;
+      setRect(null);
+      const [p1, p2] = [...pointeurs.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      pinceRef.current = { dist0: Math.max(1, Math.hypot(p1.x - p2.x, p1.y - p2.y)), mid0: relatif({ x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }), v0: vueEff };
+      return;
+    }
+    if (e.button === 1) {
+      e.preventDefault();
+      demarrerPan(e);
+      return;
+    }
     if (e.button !== 0) return;
     const brut = versMm(e);
     const cible = e.target instanceof Element ? e.target : null;
@@ -236,10 +310,40 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
     }
     setSelLiaison(null);
     setSelElement(null);
+    setMulti({ elements: [], liaisons: [] });
+    if (modeRect || e.shiftKey) {
+      svgRef.current?.setPointerCapture(e.pointerId);
+      rectRef.current = { a: brut, b: brut };
+      setRect(rectRef.current);
+    } else {
+      demarrerPan(e);
+    }
   };
 
   const surMouvement = (e: PointerReact<SVGSVGElement>) => {
+    if (pointeurs.current.has(e.pointerId)) pointeurs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pince = pinceRef.current;
+    if (pince !== null && pointeurs.current.size >= 2) {
+      const [p1, p2] = [...pointeurs.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      const mid = relatif({ x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 });
+      const z = bornerZoom(pince.v0.zoom * (Math.hypot(p1.x - p2.x, p1.y - p2.y) / pince.dist0));
+      const wx = pince.v0.cx + (pince.mid0.x - taille.w / 2) / (kAjuste * pince.v0.zoom);
+      const wy = pince.v0.cy + (pince.mid0.y - taille.h / 2) / (kAjuste * pince.v0.zoom);
+      setVue({ zoom: z, cx: wx - (mid.x - taille.w / 2) / (kAjuste * z), cy: wy - (mid.y - taille.h / 2) / (kAjuste * z) });
+      return;
+    }
+    const pan = panRef.current;
+    if (pan !== null) {
+      const kp = kAjuste * pan.v0.zoom;
+      setVue({ ...pan.v0, cx: pan.v0.cx - (e.clientX - pan.sx) / kp, cy: pan.v0.cy - (e.clientY - pan.sy) / kp });
+      return;
+    }
     const brut = versMm(e);
+    if (rectRef.current !== null) {
+      rectRef.current = { ...rectRef.current, b: brut };
+      setRect(rectRef.current);
+      return;
+    }
     const g = glisseRef.current;
     if (g !== null) {
       const point = g.type === 'element' ? arrondi({ x: brut.x + g.dx, y: brut.y + g.dy }) : arrondi(brut);
@@ -255,6 +359,29 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
   };
 
   const surHaut = (e: PointerReact<SVGSVGElement>) => {
+    pointeurs.current.delete(e.pointerId);
+    if (pointeurs.current.size < 2) pinceRef.current = null;
+    if (svgRef.current?.hasPointerCapture(e.pointerId) === true && (panRef.current !== null || rectRef.current !== null)) svgRef.current.releasePointerCapture(e.pointerId);
+    if (panRef.current !== null) {
+      panRef.current = null;
+      return;
+    }
+    const r = rectRef.current;
+    if (r !== null) {
+      rectRef.current = null;
+      setRect(null);
+      const x0 = Math.min(r.a.x, r.b.x);
+      const x1 = Math.max(r.a.x, r.b.x);
+      const y0 = Math.min(r.a.y, r.b.y);
+      const y1 = Math.max(r.a.y, r.b.y);
+      const dedans = (q: Point) => q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+      if (x1 - x0 < 30 / k && y1 - y0 < 30 / k) return;
+      setMulti({
+        elements: elementsEtage.filter((el) => dedans(el.position)).map((el) => el.id),
+        liaisons: liaisons.filter((l) => l.chemin.length > 0 && l.chemin.every(dedans)).map((l) => l.liaison.id),
+      });
+      return;
+    }
     const g = glisseRef.current;
     if (g === null) return;
     glisseRef.current = null;
@@ -312,6 +439,19 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
     setSelElement(null);
   };
 
+  const nbMulti = multi.elements.length + multi.liaisons.length;
+  const supprimerMulti = () => {
+    if (nbMulti === 0) return;
+    onCommande({
+      type: 'lot',
+      commandes: [
+        ...multi.liaisons.map((id) => ({ type: 'supprimerLiaison' as const, id })),
+        ...multi.elements.map((id) => ({ type: 'supprimerElement' as const, id })),
+      ],
+    });
+    setMulti({ elements: [], liaisons: [] });
+  };
+
   const pivoterSelection = (delta: number) => {
     if (selElement === null) return;
     const el = projet.elements[selElement];
@@ -324,7 +464,8 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
       const cible = ev.target;
       if (cible instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(cible.tagName)) return;
       if (ev.key === 'Escape') {
-        if (trace !== null) annulerTrace();
+        if (nbMulti > 0) setMulti({ elements: [], liaisons: [] });
+        else if (trace !== null) annulerTrace();
         else if (outil !== 'selection') setOutil('selection');
         else {
           setSelLiaison(null);
@@ -338,6 +479,9 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
         ev.preventDefault();
         if (trace.points.length <= 1) annulerTrace();
         else setTrace({ ...trace, points: trace.points.slice(0, -1) });
+      } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && nbMulti > 0) {
+        ev.preventDefault();
+        supprimerMulti();
       } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && (selLiaison !== null || selElement !== null)) {
         ev.preventDefault();
         supprimerSelection();
@@ -351,6 +495,8 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
     annulerTrace();
     setOutil(o);
     if (o !== 'selection') {
+      setModeRect(false);
+      setMulti({ elements: [], liaisons: [] });
       setSelLiaison(null);
       setSelElement(null);
     }
@@ -361,10 +507,8 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
   const elementSel = selElement !== null ? projet.elements[selElement] : undefined;
   const longueurSel = liaisons.find((l) => l.liaison.id === selLiaison)?.longueurMm;
 
-  const bouton = (o: Outil, label: string, aide: string) => (
-    <button type="button" data-outil-terre={o} aria-pressed={outil === o} title={aide} onClick={() => choisirOutil(o)}>
-      {label}
-    </button>
+  const bouton = (o: Outil, icone: NomIcone, label: string, aide: string, nom?: string, symboleId?: string) => (
+    <BoutonOutil icone={icone} {...(symboleId !== undefined && { symboleId })} texte={label} nom={nom ?? label} titre={aide} actif={outil === o} donnees={{ 'data-outil-terre': o }} onClick={() => choisirOutil(o)} />
   );
 
   const champSection = (valeur: number | undefined, onChange: (v: number) => void, idChamp: string) => (
@@ -384,38 +528,50 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
 
   return (
     <div className="schema-terre-vue" data-vue="terre">
-      <div className="terre-outils uni-outil" role="toolbar" aria-label={T.terreOutils}>
-        {bouton('selection', T.terreSelection, T.terreSelectionAide)}
-        {bouton('prise', T.terrePrise, T.terrePriseAide)}
-        {bouton('barrette', T.terreBarrette, T.terreBarretteAide)}
-        {bouton('principal', T.terrePrincipal, T.terrePrincipalAide)}
-        {bouton('equipotentielle', T.terreEquipotentielle, T.terreEquipotentielleAide)}
-        <label className="ligne">
-          <input type="checkbox" checked={ortho} onChange={(e) => setOrtho(e.currentTarget.checked)} data-champ="terre-ortho" />
-          {T.ortho}
-        </label>
-        {trace !== null && (
-          <>
-            <button type="button" data-action="terre-terminer" onClick={terminerLibre} disabled={trace.points.length < 2}>
-              {T.terreTerminer}
-            </button>
-            <button type="button" data-action="terre-annuler" onClick={annulerTrace}>
-              {T.terreAnnulerTrace}
-            </button>
-          </>
-        )}
+      <div className="terre-aide-barre">
         <span className="aide">
           {outil === 'selection' && T.terreAideSelection}
           {(outil === 'prise' || outil === 'barrette') && T.terreAidePoser}
           {typeOutil !== null && (trace === null ? T.terreAideTraceDebut : T.terreAideTrace)}
+          {outil === 'selection' && ` · ${T.terreZoomAide}`}
         </span>
       </div>
       <div className="terre-corps">
+        <ColonneOutils label={T.terreOutils} className="terre-outils">
+          {bouton('selection', 'selection', T.terreSelection, T.terreSelectionAide)}
+          <BoutonOutil icone="multiple" texte={T.outilMultiple} nom={T.selectionMultiple} titre={T.selectionMultipleAide} actif={modeRect} donnees={{ 'data-action': 'terre-multi' }} onClick={() => { if (outil !== 'selection') choisirOutil('selection'); setModeRect((m) => !m); }} />
+          {nbMulti > 0 && (
+            <>
+              <p className="uni-nb-selection" data-zone="terre-nb-selection">{nbMulti}</p>
+              <BoutonOutil icone="fermer" texte={T.supprimer} nom={T.supprimerSelection} danger donnees={{ 'data-action': 'terre-supprimer-selection' }} onClick={supprimerMulti} />
+            </>
+          )}
+          {bouton('prise', 'terre', T.terreOutilPrise, T.terrePriseAide, T.terrePrise, SYMBOLE_PRISE_TERRE)}
+          {bouton('barrette', 'barrette', T.terreOutilBarrette, T.terreBarretteAide, T.terreBarrette, SYMBOLE_BARRETTE_TERRE)}
+          {bouton('principal', 'principal', T.terreOutilPrincipal, T.terrePrincipalAide, T.terrePrincipal)}
+          {bouton('equipotentielle', 'equipotentielle', T.terreOutilEquipot, T.terreEquipotentielleAide, T.terreEquipotentielle)}
+          <SeparateurOutils />
+          <BoutonOutil icone="ortho" texte={T.ortho} actif={ortho} donnees={{ 'data-champ': 'terre-ortho' }} onClick={() => setOrtho((o) => !o)} />
+          {trace !== null && (
+            <>
+              <BoutonOutil icone="ok" texte={T.terreOutilTerminer} nom={T.terreTerminer} desactive={trace.points.length < 2} donnees={{ 'data-action': 'terre-terminer' }} onClick={terminerLibre} />
+              <BoutonOutil icone="fermer" texte={T.terreOutilAnnuler} nom={T.terreAnnulerTrace} donnees={{ 'data-action': 'terre-annuler' }} onClick={annulerTrace} />
+            </>
+          )}
+          <SeparateurOutils />
+          <div className="outil-zoom" role="group" aria-label={T.zoom}>
+            <BoutonOutil icone="plus" texte="" nom={T.zoomPlus} compact donnees={{ 'data-action': 'terre-zoom-plus' }} onClick={() => zoomer(1.25)} />
+            <button type="button" className="outil-zoom-pct" data-action="terre-zoom-ajuster" title={T.zoomAjuster} onClick={() => setVue(null)}>
+              {Math.round(zoom * 100)} %
+            </button>
+            <BoutonOutil icone="moins" texte="" nom={T.zoomMoins} compact donnees={{ 'data-action': 'terre-zoom-moins' }} onClick={() => zoomer(1 / 1.25)} />
+          </div>
+        </ColonneOutils>
         <div className="terre-dessin" ref={conteneur}>
           <svg
             ref={svgRef}
-            className={`terre-svg outil-${outil}`}
-            viewBox={`${boite.x0} ${boite.y0} ${L} ${H}`}
+            className={`terre-svg outil-${outil}${modeRect ? ' mode-rect' : ''}`}
+            viewBox={`${vbX} ${vbY} ${vbL} ${vbH}`}
             width={taille.w}
             height={taille.h}
             role="img"
@@ -427,8 +583,9 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
             onPointerCancel={surHaut}
             onDoubleClick={surDoubleClic}
           >
-            <rect x={boite.x0} y={boite.y0} width={L} height={H} fill="#fff" />
-            <SchemaTerreSvg projet={projetAffiche} etageId={etageId} k={k} liaisonSelectionnee={selLiaison} elementSelectionne={selElement} trace={traceAffichee} interactif />
+            <rect x={vbX} y={vbY} width={vbL} height={vbH} fill="#fff" />
+            <SchemaTerreSvg projet={projetAffiche} etageId={etageId} k={k} liaisonSelectionnee={selLiaison} elementSelectionne={selElement} liaisonsMultiples={multi.liaisons} elementsMultiples={multi.elements} trace={traceAffichee} interactif />
+            {rect !== null && <rect className="rect-selection" x={Math.min(rect.a.x, rect.b.x)} y={Math.min(rect.a.y, rect.b.y)} width={Math.abs(rect.a.x - rect.b.x)} height={Math.abs(rect.a.y - rect.b.y)} vectorEffect="non-scaling-stroke" pointerEvents="none" />}
           </svg>
         </div>
         <aside className="terre-panneau">

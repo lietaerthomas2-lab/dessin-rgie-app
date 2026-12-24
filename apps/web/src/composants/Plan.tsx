@@ -3,7 +3,11 @@ import type { PointerEvent as PointerReact } from 'react';
 import {
   appliquer,
   centreDuGroupe,
+  commandesCollerPlan,
   commandesDeplacerMur,
+  commandesMursArc,
+  commandesRedresserMurs,
+  copierPlan,
   commandesSupprimerGroupe,
   commandesTransformerGroupe,
   etiquettesElements,
@@ -11,6 +15,9 @@ import {
   genererId,
   liensCommande,
   longueurDuMur,
+  pointsArc,
+  presseEstVide,
+  presseVide,
   poserContreMur,
   poserOuverture,
   rotationQuart,
@@ -24,6 +31,7 @@ import type {
   Id,
   Ouverture,
   Point,
+  PressePapierPlan,
   Projet,
   TypeOuverture,
 } from '@dessin-rgie/core';
@@ -41,7 +49,7 @@ import { Icone } from './Icones.tsx';
 import { OuvertureSvg } from './OuvertureSvg.tsx';
 import { PiecesSvg } from './PiecesSvg.tsx';
 
-export type Outil = 'selection' | 'mur' | 'porte' | 'fenetre' | 'baie' | 'escalier' | 'colimacon' | 'symbole' | 'lier';
+export type Outil = 'selection' | 'mur' | 'arc' | 'porte' | 'fenetre' | 'baie' | 'escalier' | 'colimacon' | 'symbole' | 'lier';
 export type TypeSelection = 'element' | 'mur' | 'ouverture' | 'escalier' | 'piece';
 export type Selection = { type: TypeSelection; id: Id } | null;
 
@@ -59,6 +67,9 @@ interface Props {
   onMessage?: (texte: string) => void;
   /** À incrémenter pour recadrer la vue sur tout le contenu (ouverture d'un projet, etc.) */
   ajustement: number;
+  /** Mode « rectangle de sélection » (bouton Multiple de la colonne d'outils) */
+  modeRectangle: boolean;
+  onModeRectangle: (actif: boolean) => void;
 }
 
 interface PointeurEcran extends Point {
@@ -140,6 +151,13 @@ export function Plan(props: Props) {
   const [taille, setTaille] = useState({ w: 0, h: 0 });
   const [vue, setVue] = useState<Vue>(VUE_INITIALE);
   const [murDepart, setMurDepart] = useState<Point | null>(null);
+  /** Outil Arc : points déjà cliqués (début, fin) */
+  const [arcPts, setArcPts] = useState<Point[]>([]);
+  const [epaisseurNouveau, setEpaisseurNouveau] = useState(EPAISSEUR_MUR_MM);
+  const presseRef = useRef<PressePapierPlan>(presseVide());
+  const [nbCopies, setNbCopies] = useState(0);
+  /** Dernière position de la souris / du stylet sur le plan (le collage se fait là) */
+  const pointeurMonde = useRef<Point | null>(null);
   const [curseur, setCurseur] = useState<Curseur | null>(null);
   const [fantome, setFantome] = useState<Fantome | null>(null);
   const [apercu, setApercu] = useState<Apercu | null>(null);
@@ -152,7 +170,8 @@ export function Plan(props: Props) {
   const etiquetteRef = useRef<{ id: Id; position: Point } | null>(null);
   const [rectangle, setRectangle] = useState<{ a: Point; b: Point } | null>(null);
   /** Glisser avec le bouton gauche sur le fond trace aussi un rectangle (tablette, sans clic droit) */
-  const [modeRectangle, setModeRectangle] = useState(false);
+  const modeRectangle = props.modeRectangle;
+  const setModeRectangle = (v: boolean | ((m: boolean) => boolean)) => props.onModeRectangle(typeof v === 'function' ? v(props.modeRectangle) : v);
   /** Projet tel qu'il sera après un déplacement de mur / de groupe en cours (aperçu), et ses commandes */
   const [apercuProjet, setApercuProjet] = useState<Projet | null>(null);
   const [apercuErreur, setApercuErreur] = useState<string | null>(null);
@@ -258,11 +277,18 @@ export function Plan(props: Props) {
         ev.preventDefault();
       } else if (ev.key === 'Escape') {
         setMurDepart(null);
+        setArcPts([]);
         majCurseur(null);
         majFantome(null);
         setLienDepart(null);
         majMulti([]);
         onSelection(null);
+      } else if ((ev.key === 'c' || ev.key === 'C') && (ev.ctrlKey || ev.metaKey)) {
+        ev.preventDefault();
+        copierSelection();
+      } else if ((ev.key === 'v' || ev.key === 'V') && (ev.ctrlKey || ev.metaKey)) {
+        ev.preventDefault();
+        collerSelection();
       } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && multiRef.current.length > 0) {
         ev.preventDefault();
         supprimerMulti();
@@ -305,6 +331,7 @@ export function Plan(props: Props) {
   // ---- changer d'outil abandonne le tracé en cours ----
   useEffect(() => {
     setMurDepart(null);
+    setArcPts([]);
     majCurseur(null);
     majFantome(null);
     setLienDepart(null);
@@ -368,6 +395,56 @@ export function Plan(props: Props) {
     if (cmds.length > 0) onCommande({ type: 'lot', commandes: cmds });
   };
 
+  /** Objets actuellement sélectionnés (un seul ou plusieurs) */
+  const clesSelection = (): CleObjet[] =>
+    multiRef.current.length > 0 ? multiRef.current : selection !== null && selection.type !== 'piece' ? [{ type: selection.type, id: selection.id }] : [];
+
+  const copierSelection = () => {
+    const cles = clesSelection();
+    const c = copierPlan(projet, cles);
+    if (presseEstVide(c)) {
+      props.onMessage?.(T.planRienACopier);
+      return;
+    }
+    presseRef.current = c;
+    setNbCopies(c.murs.length + c.elements.length + c.escaliers.length + c.ouvertures.length);
+    props.onMessage?.(`${c.murs.length + c.elements.length + c.escaliers.length + c.ouvertures.length} ${T.planCopie}`);
+  };
+
+  /** Colle la copie à l'endroit du pointeur (sinon au centre de la vue), sur l'étage affiché. */
+  const collerSelection = () => {
+    const c = presseRef.current;
+    if (presseEstVide(c)) {
+      props.onMessage?.(T.planRienAColler);
+      return;
+    }
+    const pts: Point[] = [...c.murs.flatMap((m) => [m.a, m.b]), ...c.elements.map((e) => e.position), ...c.escaliers.map((e) => e.position)];
+    const xs = pts.map((q) => q.x);
+    const ys = pts.map((q) => q.y);
+    const centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    const cible = pointeurMonde.current ?? monde({ x: taille.w / 2, y: taille.h / 2 });
+    const pas = pasGrille ?? 10;
+    const delta = { x: Math.round((cible.x - centre.x) / pas) * pas, y: Math.round((cible.y - centre.y) / pas) * pas };
+    const { commandes, cles } = commandesCollerPlan(c, etageId, delta);
+    if (commandes.length === 0) return;
+    onCommande({ type: 'lot', commandes });
+    onSelection(null);
+    majMulti(cles);
+  };
+
+  const murIdsSelection = (): Id[] => clesSelection().filter((c) => c.type === 'mur').map((c) => c.id);
+
+  const redresserSelection = (axe: 'auto' | 'horizontal' | 'vertical') => {
+    const cmds = commandesRedresserMurs(projet, murIdsSelection(), axe);
+    if (cmds.length === 0) props.onMessage?.(T.redresserRien);
+    else onCommande({ type: 'lot', commandes: cmds });
+  };
+
+  const epaissirSelection = (epaisseurMm: number) => {
+    const cmds: Commande[] = murIdsSelection().map((id) => ({ type: 'modifierMur', id, patch: { epaisseurMm } }));
+    if (cmds.length > 0) onCommande({ type: 'lot', commandes: cmds });
+  };
+
   const pivoterSelection = (sel: NonNullable<Selection>, quart: 1 | -1) => {
     if (sel.type === 'element') {
       const el = projet.elements[sel.id];
@@ -410,7 +487,7 @@ export function Plan(props: Props) {
     if (longueurMur(a, b) < LONGUEUR_MIN_MM) return false;
     onCommande({
       type: 'ajouterMur',
-      mur: { id: genererId('mur'), etageId, a: arrondi(a), b: arrondi(b), epaisseurMm: EPAISSEUR_MUR_MM },
+      mur: { id: genererId('mur'), etageId, a: arrondi(a), b: arrondi(b), epaisseurMm: epaisseurNouveau },
     });
     return true;
   };
@@ -518,7 +595,7 @@ export function Plan(props: Props) {
         : null;
 
       // Maj / Ctrl / ⌘ + clic : ajoute ou retire l'objet de la sélection multiple
-      if (cle !== null && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+      if (cle !== null && (e.shiftKey || e.ctrlKey || e.metaKey || modeRectangle)) {
         const base = multiRef.current.length > 0 ? multiRef.current : selection !== null ? [{ type: selection.type, id: selection.id } as CleObjet] : [];
         const present = base.some((c) => memeCle(c, cle));
         choisirObjets(present ? base.filter((c) => !memeCle(c, cle)) : [...base, cle]);
@@ -530,6 +607,18 @@ export function Plan(props: Props) {
       if (cle !== null && multiRef.current.some((c) => memeCle(c, cle)) && cle.type !== 'ouverture') {
         geste.current = { type: 'groupe', origine: m, sx: s.x, sy: s.y, deplace: false };
         return;
+      }
+      // Mur courbe : un clic prend tout l'arc
+      if (cle !== null && cle.type === 'mur') {
+        const mur = projet.murs[cle.id];
+        if (mur?.arcId !== undefined) {
+          const groupe = Object.values(projet.murs)
+            .filter((x) => x.arcId === mur.arcId && x.etageId === etageId)
+            .map((x): CleObjet => ({ type: 'mur', id: x.id }));
+          choisirObjets(groupe);
+          geste.current = { type: 'groupe', origine: m, sx: s.x, sy: s.y, deplace: false };
+          return;
+        }
       }
       if (cle === null && pieceId !== null && !modeRectangle) {
         majMulti([]);
@@ -615,6 +704,23 @@ export function Plan(props: Props) {
         chargeId: r1 === 'commande' ? elId : lienDepart,
       });
       setLienDepart(null);
+      return;
+    }
+
+    if (outil === 'arc') {
+      const m = aimanter(monde(s), e.pointerType, null);
+      const suite = [...arcPts, m.point];
+      if (suite.length < 3) {
+        setArcPts(suite);
+      } else {
+        const [p1, p2, p3] = suite as [Point, Point, Point];
+        // p1 = début, p2 = fin, p3 = point de la courbe (l'arc passe par p3)
+        const cmds = commandesMursArc(etageId, p1, p3, p2, epaisseurNouveau);
+        if (cmds.length > 0) onCommande({ type: 'lot', commandes: cmds });
+        setArcPts([]);
+      }
+      majCurseur({ point: m.point, accroche: m.accroche, ortho: false, rotationDeg: 0 });
+      geste.current = { type: 'ignorer' };
       return;
     }
 
@@ -770,7 +876,11 @@ export function Plan(props: Props) {
 
     // Survol (souris, stylet) ou doigt posé pendant un tracé : aperçu de ce qui sera créé.
     if (e.pointerType === 'touch' && g === null) return;
-    if (outil === 'mur') {
+    if (e.pointerType !== 'touch') pointeurMonde.current = monde(s);
+    if (outil === 'arc') {
+      const m = aimanter(monde(s), e.pointerType, null);
+      majCurseur({ point: m.point, accroche: m.accroche, ortho: false, rotationDeg: 0 });
+    } else if (outil === 'mur') {
       const m = aimanter(monde(s), e.pointerType, murDepart);
       majCurseur({ point: m.point, accroche: m.accroche, ortho: m.ortho, rotationDeg: 0 });
     } else if (outil === 'symbole' && symboleId !== null) {
@@ -1074,10 +1184,10 @@ export function Plan(props: Props) {
           {/* Aperçu du mur en cours */}
           {apercuMur !== null && (
             <g className="apercu-mur" pointerEvents="none">
-              <line x1={apercuMur.a.x} y1={apercuMur.a.y} x2={apercuMur.b.x} y2={apercuMur.b.y} strokeWidth={EPAISSEUR_MUR_MM} />
+              <line x1={apercuMur.a.x} y1={apercuMur.a.y} x2={apercuMur.b.x} y2={apercuMur.b.y} strokeWidth={epaisseurNouveau} />
               <text
                 x={(apercuMur.a.x + apercuMur.b.x) / 2}
-                y={(apercuMur.a.y + apercuMur.b.y) / 2 - EPAISSEUR_MUR_MM}
+                y={(apercuMur.a.y + apercuMur.b.y) / 2 - epaisseurNouveau}
                 fontSize={police}
                 className="etiquette"
                 textAnchor="middle"
@@ -1085,6 +1195,22 @@ export function Plan(props: Props) {
                 {formaterLongueur(longueurMur(apercuMur.a, apercuMur.b))}
                 {curseur?.ortho ? ' ⟂' : ''}
               </text>
+            </g>
+          )}
+          {/* Aperçu de l'arc : droite jusqu'à la fin, puis courbe par le point visé */}
+          {outil === 'arc' && arcPts.length > 0 && curseur !== null && (
+            <g className="apercu-mur" pointerEvents="none">
+              {arcPts.length === 1 && <line x1={arcPts[0]!.x} y1={arcPts[0]!.y} x2={curseur.point.x} y2={curseur.point.y} strokeWidth={epaisseurNouveau} />}
+              {arcPts.length === 2 && (
+                <polyline
+                  points={pointsArc(arcPts[0]!, curseur.point, arcPts[1]!).map((q) => `${q.x},${q.y}`).join(' ')}
+                  fill="none"
+                  strokeWidth={epaisseurNouveau}
+                />
+              )}
+              {arcPts.map((q, i) => (
+                <circle key={i} cx={q.x} cy={q.y} r={6 / vue.k} className="point-depart" />
+              ))}
             </g>
           )}
           {outil === 'mur' && murDepart !== null && (
@@ -1190,6 +1316,12 @@ export function Plan(props: Props) {
         >
           <Icone nom="rectangle" />
         </button>
+        <button type="button" data-action="plan-copier" aria-label={T.copier} title={`${T.copier} (Ctrl+C)`} onClick={copierSelection}>
+          <Icone nom="copier" />
+        </button>
+        <button type="button" data-action="plan-coller" aria-label={T.coller} title={`${T.coller} (Ctrl+V)`} disabled={nbCopies === 0} onClick={collerSelection}>
+          <Icone nom="coller" />
+        </button>
         <button type="button" aria-label={T.ajuster} title={T.ajuster} onClick={() => setVue(ajusterA(boiteDuContenu(projet, etageId), taille.w, taille.h))}>
           <Icone nom="ajuster" />
         </button>
@@ -1204,12 +1336,68 @@ export function Plan(props: Props) {
           <button type="button" data-action="plan-multi-pivoter-droite" title={T.pivoterDroite} aria-label={T.pivoterDroite} onClick={() => pivoterMulti(1)}>
             ↻
           </button>
+          <button type="button" data-action="plan-multi-copier" title={`${T.copier} (Ctrl+C)`} onClick={copierSelection}>
+            <Icone nom="copier" /> {T.copier}
+          </button>
+          {murIdsSelection().length > 0 && (
+            <>
+              <button type="button" data-action="plan-multi-redresser" title={T.redresserToutAide} onClick={() => redresserSelection('auto')}>
+                <Icone nom="horizontal" /> {T.redresserTout}
+              </button>
+              <button type="button" data-action="plan-multi-horizontal" title={T.murHorizontal} onClick={() => redresserSelection('horizontal')}>
+                <Icone nom="horizontal" /> {T.murHorizontalCourt}
+              </button>
+              <button type="button" data-action="plan-multi-vertical" title={T.murVertical} onClick={() => redresserSelection('vertical')}>
+                <Icone nom="vertical" /> {T.murVerticalCourt}
+              </button>
+              <label className="champ-inline">
+                {T.epaisseurMm}
+                <input
+                  type="number"
+                  min={20}
+                  max={2000}
+                  step={10}
+                  data-champ="multi-epaisseur"
+                  placeholder="…"
+                  onKeyDown={(ev) => {
+                    if (ev.key === 'Enter') ev.currentTarget.blur();
+                  }}
+                  onBlur={(ev) => {
+                    const v = Number(ev.currentTarget.value);
+                    if (ev.currentTarget.value !== '' && Number.isFinite(v)) epaissirSelection(v);
+                    ev.currentTarget.value = '';
+                  }}
+                />
+              </label>
+            </>
+          )}
           <button type="button" className="danger" data-action="plan-multi-supprimer" onClick={supprimerMulti}>
             <Icone nom="supprimer" /> {T.supprimer}
           </button>
           <button type="button" data-action="plan-multi-vider" onClick={() => majMulti([])}>
             {T.multiVider}
           </button>
+        </div>
+      )}
+      {(outil === 'mur' || outil === 'arc') && (
+        <div className="bandeau-plan bandeau-epaisseur" role="status">
+          {outil === 'arc' && <span>{arcPts.length === 0 ? T.arcAide1 : arcPts.length === 1 ? T.arcAide2 : T.arcAide3} · </span>}
+          <label className="champ-inline">
+            {T.epaisseurNouveauxMurs}
+            <input
+              type="number"
+              min={20}
+              max={2000}
+              step={10}
+              value={epaisseurNouveau}
+              data-champ="epaisseur-nouveau"
+              onChange={(ev) => {
+                const v = Number(ev.currentTarget.value);
+                if (Number.isFinite(v) && v > 0) setEpaisseurNouveau(Math.min(2000, v));
+              }}
+            />{' '}
+            mm
+          </label>
         </div>
       )}
       {apercuErreur !== null && (

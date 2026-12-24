@@ -91,6 +91,24 @@ await page.waitForTimeout(100);
 assert.equal(await page.locator('[data-elevation-svg] [data-element-id]').count(), avant);
 ok('supprimer dans la vue supprime sur le plan');
 
+// rectangle de sélection : bouton Multiple, tout le contenu de la vue, suppression en une fois, annulation
+{
+  const nbAvant = await page.locator('[data-elevation-svg] [data-element-id]').count();
+  await page.locator('[data-action="ev-multi"]').click();
+  const z = await page.locator('[data-elevation-svg]').boundingBox();
+  await page.mouse.move(z.x + 3, z.y + 3); await page.mouse.down(); await page.mouse.move(z.x + z.width - 3, z.y + z.height - 3, { steps: 6 }); await page.mouse.up();
+  await page.waitForTimeout(150);
+  assert.ok(Number(await page.locator('[data-zone="ev-nb-selection"] strong').textContent()) >= nbAvant, 'le rectangle sélectionne les symboles');
+  await page.locator('[data-action="ev-supprimer-selection"]').click();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('[data-elevation-svg] [data-element-id]').count(), 0);
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('[data-elevation-svg] [data-element-id]').count(), nbAvant);
+  await page.locator('[data-action="ev-multi"]').click();
+}
+ok('Élévations : rectangle de sélection, suppression groupée, annulation');
+
 
 // passage de câbles : tracé à angle droit, nature et câble précisés
 await page.locator('[data-action="outil-cable"]').click();

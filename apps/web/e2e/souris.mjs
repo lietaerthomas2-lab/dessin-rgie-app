@@ -42,7 +42,7 @@ ok('annuler / rétablir (Ctrl+Z / Ctrl+Y)');
 // 4. Sélectionner un mur et lire sa longueur
 await page.getByRole('button', { name: 'Sélection' }).first().click();
 await clic(page, 3500, 1000);
-await page.waitForSelector('.fiche');
+await page.waitForSelector('.fiche, [data-action="mur-horizontal"]');
 assert.equal(await page.locator('.champ', { hasText: 'Longueur' }).locator('input').inputValue(), '500');
 ok('mur sélectionné : longueur 5,00 m');
 

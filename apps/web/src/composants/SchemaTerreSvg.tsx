@@ -18,6 +18,9 @@ interface Props {
   k: number;
   liaisonSelectionnee?: Id | null | undefined;
   elementSelectionne?: Id | null | undefined;
+  /** Sélection multiple (rectangle) */
+  liaisonsMultiples?: readonly Id[] | undefined;
+  elementsMultiples?: readonly Id[] | undefined;
   trace?: TraceEnCours | null | undefined;
   /** Rend les tracés cliquables */
   interactif?: boolean;
@@ -74,7 +77,7 @@ function Tracé({ l, k, selectionne, interactif }: { l: LiaisonTerre; k: number;
 }
 
 /** Schéma de terre : le plan allégé (murs, portes, fenêtres), les symboles de terre et les conducteurs. Coordonnées en mm. */
-export function SchemaTerreSvg({ projet, etageId, k, liaisonSelectionnee, elementSelectionne, trace, interactif = false }: Props) {
+export function SchemaTerreSvg({ projet, etageId, k, liaisonSelectionnee, elementSelectionne, liaisonsMultiples = [], elementsMultiples = [], trace, interactif = false }: Props) {
   const liaisons = liaisonsTerre(projet, bibliotheque, etageId);
   const sel = liaisons.find((l) => l.liaison.id === liaisonSelectionnee);
   const el = elementSelectionne != null ? projet.elements[elementSelectionne] : undefined;
@@ -97,9 +100,13 @@ export function SchemaTerreSvg({ projet, etageId, k, liaisonSelectionnee, elemen
         </g>
       ))}
       {liaisons.map((l) => (
-        <Tracé key={l.liaison.id} l={l} k={k} selectionne={l.liaison.id === liaisonSelectionnee} interactif={interactif} />
+        <Tracé key={l.liaison.id} l={l} k={k} selectionne={l.liaison.id === liaisonSelectionnee || liaisonsMultiples.includes(l.liaison.id)} interactif={interactif} />
       ))}
       {el !== undefined && <circle cx={el.position.x} cy={el.position.y} r={170} className="terre-selection-element" fill="none" strokeWidth={2 / k} data-selection-element={el.id} />}
+      {elementsMultiples.map((id) => {
+        const m = projet.elements[id];
+        return m === undefined ? null : <circle key={id} cx={m.position.x} cy={m.position.y} r={170} className="terre-selection-element" fill="none" strokeWidth={2 / k} data-selection-multiple={id} />;
+      })}
       {interactif &&
         sel?.liaison.via.map((q, i) => (
           <circle key={i} cx={q.x} cy={q.y} r={7 / k} className="terre-poignee" data-via-index={i} data-liaison-id={sel.liaison.id} />

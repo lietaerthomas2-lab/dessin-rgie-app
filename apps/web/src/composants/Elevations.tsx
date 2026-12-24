@@ -59,6 +59,13 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
   const [trace, setTrace] = useState<Point[]>([]);
   const [curseur, setCurseur] = useState<Point | null>(null);
   const svg = useRef<SVGSVGElement | null>(null);
+  // rectangle de sélection (sélection multiple)
+  const [modeRect, setModeRect] = useState(false);
+  const [rect, setRect] = useState<{ a: Point; b: Point } | null>(null);
+  const rectRef = useRef<{ a: Point; b: Point } | null>(null);
+  const [multi, setMulti] = useState<{ elements: Id[]; ouvertures: Id[]; passes: Id[] }>({ elements: [], ouvertures: [], passes: [] });
+  const nbMulti = multi.elements.length + multi.ouvertures.length + multi.passes.length;
+  const viderMulti = () => setMulti({ elements: [], ouvertures: [], passes: [] });
 
   // la sélection disparaît avec son objet
   const existe =
@@ -75,6 +82,7 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
   useEffect(() => {
     setTrace([]);
     setCurseur(null);
+    setMulti({ elements: [], ouvertures: [], passes: [] });
   }, [choisie?.id]);
 
   /** Point de la vue (mm, y depuis le sol) sous le pointeur : calé sur 5 cm, aimanté aux symboles, aux bords et à l'angle droit. */
@@ -163,6 +171,7 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
       return;
     }
     const cible = e.target as Element;
+    if (nbMulti > 0) viderMulti();
     const el = cible.closest('[data-element-id]');
     const ou = cible.closest('[data-ouverture-id]');
     const p = versVue(e);
@@ -189,7 +198,14 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
       e.currentTarget.setPointerCapture(e.pointerId);
       return;
     }
-    // fond de la vue : poser le symbole choisi, sinon désélectionner
+    // fond de la vue : rectangle de sélection (mode Multiple ou Maj), sinon poser le symbole choisi, sinon désélectionner
+    if (modeRect || e.shiftKey) {
+      setSelection(null);
+      rectRef.current = { a: p, b: p };
+      setRect(rectRef.current);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
     if (ajout !== '' && p.x >= 0 && p.x <= vue.longueurMm && p.y >= 0 && p.y <= vue.hauteurMm) {
       const sym = bibliotheque.get(ajout);
       const pose = poseDepuisElevation(projet, choisie, bibliotheque, ajout, snap(p.x));
@@ -210,6 +226,11 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
       setCurseur(trace.length > 0 ? pointCable(e) : null);
       return;
     }
+    if (rectRef.current !== null) {
+      rectRef.current = { ...rectRef.current, b: versVue(e) };
+      setRect(rectRef.current);
+      return;
+    }
     const g = glisse.current;
     if (g === null || vue === null) return;
     const p = versVue(e);
@@ -223,6 +244,25 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
   };
 
   const surHaut = () => {
+    const r = rectRef.current;
+    if (r !== null) {
+      rectRef.current = null;
+      setRect(null);
+      if (vue === null) return;
+      const x0 = Math.min(r.a.x, r.b.x);
+      const x1 = Math.max(r.a.x, r.b.x);
+      const y0 = Math.min(r.a.y, r.b.y);
+      const y1 = Math.max(r.a.y, r.b.y);
+      if (x1 - x0 < vue.longueurMm / 200 && y1 - y0 < vue.longueurMm / 200) return;
+      const dedans = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+      const H = vue.hauteurMm;
+      setMulti({
+        elements: vue.elements.filter((el) => dedans(el.x, H - el.y)).map((el) => el.elementId),
+        ouvertures: vue.ouvertures.filter((o) => dedans(o.x + o.largeurMm / 2, H - o.allegeMm - o.hauteurMm / 2)).map((o) => o.id),
+        passes: vue.passes.filter((q) => q.points.length > 0 && q.points.every((pt) => dedans(pt.x, H - pt.y))).map((q) => q.id),
+      });
+      return;
+    }
     const g = glisse.current;
     glisse.current = null;
     const a = apercu;
@@ -236,6 +276,19 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
       const distanceMm = distanceOuvertureDepuisX(projet, choisie, a.x);
       if (distanceMm !== null) onCommande({ type: 'deplacerOuverture', id: g.id, distanceMm });
     }
+  };
+
+  const supprimerMulti = () => {
+    if (nbMulti === 0 || choisie === undefined) return;
+    onCommande({
+      type: 'lot',
+      commandes: [
+        ...multi.elements.map((id) => ({ type: 'supprimerElement' as const, id })),
+        ...multi.ouvertures.map((id) => ({ type: 'supprimerOuverture' as const, id })),
+        ...multi.passes.map((id) => ({ type: 'supprimerPasse' as const, elevationId: choisie.id, id })),
+      ],
+    });
+    viderMulti();
   };
 
   const supprimerSel = () => {
@@ -257,6 +310,15 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
       if (outilCable && e.key === 'Enter') {
         e.preventDefault();
         finirTrace();
+        return;
+      }
+      if (e.key === 'Escape' && nbMulti > 0) {
+        viderMulti();
+        return;
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && nbMulti > 0) {
+        e.preventDefault();
+        supprimerMulti();
         return;
       }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selection !== null) {
@@ -319,6 +381,19 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
                 {T.evSupprimer}
               </button>
             </div>
+            <div className="ev-multi">
+              <button type="button" className={modeRect ? 'actif' : ''} aria-pressed={modeRect} data-action="ev-multi" title={T.selectionMultipleAide} onClick={() => { setModeRect((m) => !m); setOutilCable(false); setTrace([]); setAjout(''); viderMulti(); }}>
+                {T.selectionMultiple}
+              </button>
+              {nbMulti > 0 && (
+                <>
+                  <span data-zone="ev-nb-selection"><strong>{nbMulti}</strong> {T.multiTitre}</span>
+                  <button type="button" className="danger" data-action="ev-supprimer-selection" onClick={supprimerMulti}>
+                    {T.supprimerSelection}
+                  </button>
+                </>
+              )}
+            </div>
             <div className="ev-ajout">
               <label>
                 {T.evAjouter}
@@ -334,7 +409,7 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
               <span className="aide">{ajout === '' ? T.evAideEdition : T.evAidePose}</span>
             </div>
             <div className="ev-cable-outil" data-outil-cable>
-              <button type="button" className={outilCable ? 'actif' : ''} aria-pressed={outilCable} data-action="outil-cable" onClick={() => { setOutilCable(!outilCable); setTrace([]); setCurseur(null); if (!outilCable) setAjout(''); }}>
+              <button type="button" className={outilCable ? 'actif' : ''} aria-pressed={outilCable} data-action="outil-cable" onClick={() => { setOutilCable(!outilCable); setTrace([]); setCurseur(null); if (!outilCable) { setAjout(''); setModeRect(false); } }}>
                 {T.evCableOutil}
               </button>
               {outilCable && (
@@ -380,7 +455,7 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
             </div>
             <svg
               ref={svg}
-              className={`ev-svg${ajout !== '' || outilCable ? ' pose' : ''}`}
+              className={`ev-svg${ajout !== '' || outilCable ? ' pose' : ''}${modeRect ? ' mode-rect' : ''}`}
               viewBox={`${cadre.x} ${cadre.y} ${cadre.w} ${cadre.h}`}
               onPointerDown={surBas}
               onPointerMove={surBouge}
@@ -388,7 +463,8 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
               onPointerCancel={surHaut}
               data-elevation-svg
             >
-              <ElevationSvg vue={vue} selection={selection} apercu={apercu} legende couleurDe={(id) => couleurCircuit(projet, id)} tracage={outilCable && trace.length > 0 ? { points: trace, nature, curseur } : null} />
+              <ElevationSvg vue={vue} selection={selection} multiple={[...multi.elements, ...multi.ouvertures, ...multi.passes]} apercu={apercu} legende couleurDe={(id) => couleurCircuit(projet, id)} tracage={outilCable && trace.length > 0 ? { points: trace, nature, curseur } : null} />
+              {rect !== null && <rect className="rect-selection" x={Math.min(rect.a.x, rect.b.x)} y={Math.min(rect.a.y, rect.b.y)} width={Math.abs(rect.a.x - rect.b.x)} height={Math.abs(rect.a.y - rect.b.y)} vectorEffect="non-scaling-stroke" pointerEvents="none" />}
             </svg>
             <p className="aide">{T.evRepercute}</p>
           </>

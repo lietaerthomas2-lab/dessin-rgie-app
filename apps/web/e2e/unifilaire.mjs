@@ -173,6 +173,24 @@ await page.locator('[data-action="copier"]').click();
 await page.locator('[data-action="coller"]').click();
 await page.waitForTimeout(150);
 assert.equal(await page.locator('svg.page-a4 .uni-branche').count(), n0 + 1, 'le circuit copié est un nouveau circuit');
+// coller « à l'endroit sélectionné » : on copie un symbole du premier circuit, on désigne le dernier circuit, on colle
+await page.locator('[data-action="deselectionner"]').click();
+c = await centre(page.locator('svg.page-a4 .uni-branche').first().locator('.uni-symbole').first());
+await page.mouse.click(c.x, c.y);
+await page.locator('[data-action="copier"]').click();
+await page.locator('[data-action="deselectionner"]').click();
+const brancheCible = page.locator('svg.page-a4 .uni-branche').last();
+const symbolesAvant = await brancheCible.locator('.uni-symbole').count();
+c = await centre(brancheCible.locator('[data-cible="protection"]'));
+await page.mouse.click(c.x, c.y);
+await page.locator('[data-action="coller"]').click();
+await page.waitForTimeout(150);
+assert.equal(await page.locator('svg.page-a4 .uni-branche').last().locator('.uni-symbole').count(), symbolesAvant + 1, 'le symbole copié arrive dans le circuit désigné');
+ok('copier puis désigner un circuit : le symbole est collé dans ce circuit');
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(150);
+c = await centre(page.locator('svg.page-a4 [data-cible="protection"]').first());
+await page.mouse.click(c.x, c.y);
 // rectangle de sélection sur toute la page
 await page.locator('[data-action="deselectionner"]').click();
 assert.equal(await page.locator('[data-action="deselectionner"]').isDisabled(), true);

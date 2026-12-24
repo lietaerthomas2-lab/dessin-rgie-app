@@ -109,8 +109,8 @@ assert.equal(await page.locator('svg.page-a4 .uni-branche[data-lettre="A"] .uni-
 ok('annuler : un seul geste = une seule étape');
 
 // 10. Ajouter un symbole depuis l'unifilaire : sur la ligne B1, il est « à placer »
-await page.locator('.barre-unifilaire summary').click();
-await page.locator('.barre-unifilaire .puce-symbole', { hasText: 'Point lumineux plafond' }).first().click();
+await page.locator('[data-action="uni-symbole"]').click();
+await page.locator('.uni-panneau-symboles .puce-symbole', { hasText: 'Point lumineux plafond' }).first().click();
 const symboleB = page.locator('svg.page-a4 .uni-branche[data-lettre="B"] .uni-ligne .uni-symbole').first();
 await symboleB.scrollIntoViewIfNeeded();
 const cibleAjout = await centre(symboleB);
@@ -148,8 +148,8 @@ await onglet('Schéma unifilaire');
 await page.waitForSelector('svg.page-a4');
 const cdp = await contexte.newCDPSession(page);
 const touche = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: i })) });
+await page.locator('[data-action="zoom-plus"]').click(); await page.locator('[data-action="zoom-plus"]').click(); await page.waitForTimeout(200);
 const lampe = await centre(glyphe('point-lumineux-plafond'));
-await touche('touchStart', [lampe]);
 await page.waitForTimeout(800);
 await touche('touchEnd', []);
 await menu.waitFor();
