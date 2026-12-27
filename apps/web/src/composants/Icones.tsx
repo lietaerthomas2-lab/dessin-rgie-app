@@ -15,6 +15,7 @@ const CHEMINS = {
   annuler: 'M9 7L4 12l5 5M4 12h10a6 6 0 010 12',
   refaire: 'M15 7l5 5-5 5M20 12H10a6 6 0 000 12',
   exporter: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  nuage: 'M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9.5H7z',
   ouvrir: 'M12 20V9M7 14l5-5 5 5M5 4h14',
   nouveau: 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6',
   plus: 'M12 5v14M5 12h14',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { boiteForme, cheminDemi, deplacerChemin, formesVersSvg, formeVersSvg, idPersoDepuisNom, nettoyerSvg, svgVersFormes, transformerForme, transformerPoint } from '@dessin-rgie/core';
 import type { Commande, DessinPerso, FaceMur, Forme, NoeudUni, OperationForme, Projet, Symbole, SymbolePerso } from '@dessin-rgie/core';
+import { enregistrerFichier } from '../lib/fichier.ts';
 import { bibliotheque, parCategorie } from '../symboles.ts';
 import { T } from '../textes.ts';
 
@@ -580,14 +581,9 @@ export function StudioSymbole({ projet, initial, graine, graineDessins, onComman
     const perso = construire();
     if (perso === null) return;
     const blob = new Blob([JSON.stringify(perso, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${perso.symbole.id}.symbole-rgie.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    void enregistrerFichier(`${perso.symbole.id}.symbole-rgie.json`, blob, 'Exports').then((d) => {
+      if (d === 'dossier') onMessage(T.syncExportDossier);
+    });
   };
 
   const supprimerSymbole = () => {

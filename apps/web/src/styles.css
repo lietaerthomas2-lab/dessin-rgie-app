@@ -771,3 +771,29 @@ button { font: inherit; color: inherit; }
 .ev-multi { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 13px; }
 .ev-multi button.actif { background: var(--accent-doux); color: var(--accent); border-color: #b9d3ff; font-weight: 600; }
 .ev-svg.mode-rect { cursor: crosshair; }
+
+/* sauvegarde automatique dans un dossier (Drive pour ordinateur) */
+.sync-zone { position: relative; display: inline-flex; }
+.sync-bouton { position: relative; }
+.sync-point { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #3fb950; border: 1px solid rgba(255,255,255,.7); }
+.sync-point[data-etat="a-autoriser"] { background: #f0a020; }
+.sync-panneau { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: min(360px, 92vw); background: #fff; color: var(--texte, #1a1a1a); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font-size: 13px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.sync-panneau p { margin: 0; line-height: 1.4; }
+.sync-panneau .sync-ok { color: #1a7f37; }
+.sync-boutons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sync-section { border-top: 1px solid var(--bord); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.sync-section h4 { margin: 0; font-size: 13px; }
+.sync-panneau input[type="text"] { width: 100%; box-sizing: border-box; font-size: 13px; padding: 6px 8px; }
+.sync-panneau { max-height: calc(100vh - 80px); overflow: auto; }
+.sync-bouton.actif .sync-point { background: #3fb950; }
+.sync-info { color: #555; }
+@media (max-width: 700px) {
+  .sync-zone { position: static; }
+  .sync-panneau { position: fixed; left: 8px; right: 8px; top: 52px; width: auto; max-height: calc(100vh - 64px); }
+}
+.sync-panneau button { color: #1a1a1a; background: #f2f4f7; border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; width: auto; height: auto; }
+.sync-panneau button:hover:not(:disabled) { background: #e6eaf0; }
+.sync-panneau button:disabled { opacity: .45; cursor: default; }
+.sync-panneau button.primaire { background: #1a73e8; border-color: #1a73e8; color: #fff; font-weight: 600; }
+.sync-panneau label.champ-inline { display: flex; flex-direction: column; gap: 4px; align-items: stretch; color: #333; }
+.sync-panneau strong, .sync-panneau h4 { color: #1a1a1a; }

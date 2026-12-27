@@ -23,7 +23,12 @@ import { PanneauSelection } from './composants/PanneauSelection.tsx';
 import { Palette } from './composants/Palette.tsx';
 import { Plan } from './composants/Plan.tsx';
 import type { Outil, Selection } from './composants/Plan.tsx';
-import { exporterProjet, lireFichierProjet } from './lib/fichier.ts';
+import { choisirDossier, etatDossier, nomDossier, oublierDossier, reautoriserDossier, synchroDisponible } from './lib/dossierSync.ts';
+import type { EtatSync } from './lib/dossierSync.ts';
+import { driveClientId, driveConnecter, driveDeconnecter, driveDefinirClientId, driveEtat, prechargerGoogle } from './lib/driveApi.ts';
+import type { EtatDrive } from './lib/driveApi.ts';
+import { auMoinsUn, ecrireAuto } from './lib/sauvegardeAuto.ts';
+import { exporterProjet, lireFichierProjet, nomDeFichier, projetEnJson } from './lib/fichier.ts';
 import { charger, sauvegarder } from './lib/stockage.ts';
 import { listeSymboles } from './symboles.ts';
 import { dispatch, getHistorique, redo, remplacerProjet, undo, useHistorique } from './store.ts';
@@ -53,6 +58,14 @@ export function App() {
   const [pret, setPret] = useState(false);
   const [statut, setStatut] = useState<Statut>('ok');
   const [message, setMessage] = useState<string | null>(null);
+  const [syncEtat, setSyncEtat] = useState<EtatSync>('inactif');
+  const [syncNom, setSyncNom] = useState<string | null>(null);
+  const [syncOuvert, setSyncOuvert] = useState(false);
+  const dernierSync = useRef<unknown>(null);
+  const [driveEtatUi, setDriveEtatUi] = useState<EtatDrive>(driveEtat());
+  const [driveId, setDriveId] = useState(driveClientId());
+  const sauvegardeActive = syncEtat === 'actif' || driveEtatUi === 'actif';
+  const sauvegardeAttente = syncEtat === 'a-autoriser' || driveEtatUi === 'a-connecter';
   const champFichier = useRef<HTMLInputElement>(null);
   const minuteurMessage = useRef<number | undefined>(undefined);
 
@@ -115,6 +128,62 @@ export function App() {
       annule = true;
     };
   }, [afficherMessage]);
+
+  // ---- sauvegarde automatique dans le dossier choisi (Google Drive pour ordinateur) ----
+  useEffect(() => {
+    void etatDossier().then((e) => {
+      setSyncEtat(e);
+      setSyncNom(nomDossier());
+    });
+    // Google Drive direct : on prépare la bibliothèque de connexion et on tente un renouvellement discret
+    if (driveEtat() !== 'inactif') {
+      void driveConnecter(true).then(setDriveEtatUi);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!pret) return;
+    if (dernierSync.current === null) {
+      // au démarrage on n'écrase rien : on attend la première modification
+      dernierSync.current = projet;
+      return;
+    }
+    if (!sauvegardeActive) return;
+    const t = window.setTimeout(() => {
+      void ecrireAuto(nomDeFichier(projet.infos.titre), projetEnJson(projet)).then((r) => {
+        if (r.dossier === false) setSyncEtat('a-autoriser');
+        if (r.drive === false) setDriveEtatUi(driveEtat());
+      });
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [projet, pret, sauvegardeActive]);
+
+  const syncChoisir = async () => {
+    setSyncEtat(await choisirDossier());
+    setSyncNom(nomDossier());
+  };
+  const syncReautoriser = async () => setSyncEtat(await reautoriserDossier());
+  const syncMaintenant = async () => {
+    const r = await ecrireAuto(nomDeFichier(projet.infos.titre), projetEnJson(projet));
+    if (r.dossier === false) setSyncEtat('a-autoriser');
+    if (r.drive === false) setDriveEtatUi(driveEtat());
+    afficherMessage(auMoinsUn(r) ? T.syncEnvoye : T.syncErreur);
+  };
+  const driveConnecterClic = async () => {
+    driveDefinirClientId(driveId);
+    const e = await driveConnecter(false);
+    setDriveEtatUi(e);
+    if (e === 'actif') afficherMessage(T.driveConnecte);
+  };
+  const driveDeconnecterClic = () => {
+    driveDeconnecter();
+    setDriveEtatUi('inactif');
+  };
+  const syncDesactiver = async () => {
+    await oublierDossier();
+    setSyncEtat('inactif');
+    setSyncNom(null);
+  };
 
   // ---- sauvegarde automatique ----
   useEffect(() => {
@@ -245,10 +314,82 @@ export function App() {
             <Icone nom="ouvrir" />
             <span className="libelle">{T.ouvrir}</span>
           </button>
-          <button type="button" onClick={() => exporterProjet(projet)} aria-label={T.exporter} title={T.exporter}>
+          <button type="button" onClick={() => void exporterProjet(projet).then((d) => { if (d === 'dossier') afficherMessage(T.syncExportDossier); })} aria-label={T.exporter} title={T.exporter}>
             <Icone nom="exporter" />
             <span className="libelle">{T.exporter}</span>
           </button>
+          <div className="sync-zone">
+            <button type="button" className={`sync-bouton ${sauvegardeActive ? 'actif' : sauvegardeAttente ? 'a-autoriser' : 'inactif'}`} data-action="sync-ouvrir" aria-expanded={syncOuvert} aria-label={T.syncTitre} title={T.syncTitre} onClick={() => { setSyncOuvert((o) => !o); void prechargerGoogle().catch(() => {}); }}>
+              <Icone nom="nuage" />
+              <span className="libelle">{T.syncLibelle}</span>
+              {(sauvegardeActive || sauvegardeAttente) && <span className="sync-point" data-etat={sauvegardeActive ? 'actif' : 'a-autoriser'} />}
+            </button>
+            {syncOuvert && (
+              <div className="sync-panneau" role="dialog" aria-label={T.syncTitre} data-zone="sync-panneau">
+                <strong>{T.syncTitre}</strong>
+                <p>{T.syncAide}</p>
+                {synchroDisponible() ? (
+                  <section className="sync-section" data-zone="sync-dossier">
+                    <h4>{T.syncSectionDossier}</h4>
+                    {syncNom !== null && (
+                      <p>
+                        {T.syncDossier} <strong data-zone="sync-nom">{syncNom}</strong>
+                      </p>
+                    )}
+                    {syncEtat === 'actif' && <p className="sync-ok">{T.syncActive}</p>}
+                    {syncEtat === 'a-autoriser' && <p>{T.syncReautoriserAide}</p>}
+                    <div className="sync-boutons">
+                      {syncEtat === 'a-autoriser' && (
+                        <button type="button" className="primaire" data-action="sync-reautoriser" onClick={() => void syncReautoriser()}>
+                          {T.syncReautoriser}
+                        </button>
+                      )}
+                      <button type="button" data-action="sync-choisir" onClick={() => void syncChoisir()}>
+                        {syncNom === null ? T.syncChoisir : T.syncChanger}
+                      </button>
+                      {syncNom !== null && (
+                        <button type="button" data-action="sync-desactiver" onClick={() => void syncDesactiver()}>
+                          {T.syncDesactiver}
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                ) : (
+                  <p className="sync-info">{T.syncNonDispo}</p>
+                )}
+                <section className="sync-section" data-zone="sync-drive">
+                  <h4>{T.syncSectionDrive}</h4>
+                  <p>{T.driveAide}</p>
+                  <label className="champ-inline">
+                    {T.driveIdentifiant}
+                    <input type="text" data-champ="drive-client-id" value={driveId} placeholder="123456789-abc.apps.googleusercontent.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => setDriveId(e.currentTarget.value)} />
+                  </label>
+                  {driveEtatUi === 'actif' && <p className="sync-ok">{T.driveActif}</p>}
+                  {driveEtatUi === 'a-connecter' && <p>{T.driveReconnecterAide}</p>}
+                  <div className="sync-boutons">
+                    <button type="button" className={driveEtatUi === 'a-connecter' ? 'primaire' : ''} data-action="drive-connecter" disabled={driveId.trim() === ''} onClick={() => void driveConnecterClic()}>
+                      {driveEtatUi === 'inactif' ? T.driveConnecter : T.driveReconnecter}
+                    </button>
+                    {driveEtatUi !== 'inactif' && (
+                      <button type="button" data-action="drive-deconnecter" onClick={driveDeconnecterClic}>
+                        {T.driveDeconnecter}
+                      </button>
+                    )}
+                  </div>
+                </section>
+                <div className="sync-boutons">
+                  {sauvegardeActive && (
+                    <button type="button" data-action="sync-maintenant" onClick={() => void syncMaintenant()}>
+                      {T.syncMaintenant}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setSyncOuvert(false)}>
+                    {T.syncFermer}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             className="bascule-panneau"
