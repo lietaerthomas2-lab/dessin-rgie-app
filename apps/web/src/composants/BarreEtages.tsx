@@ -1,6 +1,6 @@
 import { commandeAjouterEtage, commandesCopierStructure, commandesSupprimerEtage } from '@dessin-rgie/core';
 import type { Commande, Id, Projet } from '@dessin-rgie/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImportDxf } from './ImportDxf.tsx';
 import { ImportPhoto } from './ImportPhoto.tsx';
 import { T } from '../textes.ts';
@@ -10,6 +10,19 @@ interface Props {
   etageId: Id;
   onChoisir: (id: Id) => void;
   onCommande: (c: Commande) => void;
+}
+
+/** Vrai sur téléphone : les étages, la création et les imports passent alors dans des menus déroulants. */
+function useTelephone(): boolean {
+  const requete = '(max-width: 700px)';
+  const [petit, setPetit] = useState(() => typeof window !== 'undefined' && window.matchMedia(requete).matches);
+  useEffect(() => {
+    const m = window.matchMedia(requete);
+    const maj = () => setPetit(m.matches);
+    m.addEventListener('change', maj);
+    return () => m.removeEventListener('change', maj);
+  }, []);
+  return petit;
 }
 
 /** Sélecteur d'étage + gestion (ajout, sous-sol, nom, ordre, copie de la structure, suppression). */
@@ -26,27 +39,7 @@ export function BarreEtages({ projet, etageId, onChoisir, onCommande }: Props) {
     onChoisir(id);
   };
   const courant = projet.etages[etageId];
-  return (
-    <div className="barre-etages" role="group" aria-label={T.etages} data-zone="etages">
-      {etages.map((e) => (
-        <button key={e.id} type="button" className="etage-btn" data-etage={e.id} aria-pressed={e.id === etageId} onClick={() => onChoisir(e.id)}>
-          {e.nom}
-        </button>
-      ))}
-      <button type="button" className="etage-btn" data-action="etage-ajouter" onClick={() => ajouter(false)}>
-        {T.etageAjouter}
-      </button>
-      <button type="button" className="etage-btn" data-action="etage-sous-sol" onClick={() => ajouter(true)}>
-        {T.etageSousSol}
-      </button>
-      <button type="button" className="etage-btn" data-action="dxf-ouvrir" onClick={() => setImportDxf(true)}>
-        {T.importDxf}
-      </button>
-      <button type="button" className="etage-btn" data-action="photo-ouvrir" onClick={() => setImportPhoto(true)}>
-        {T.importPhoto}
-      </button>
-      {importPhoto && <ImportPhoto projet={projet} etageId={etageId} onCommande={onCommande} onFermer={() => setImportPhoto(false)} />}
-      {importDxf && <ImportDxf projet={projet} etageId={etageId} onCommande={onCommande} onFermer={() => setImportDxf(false)} />}
+  const GestionEtage = () => (
       <details data-zone="etage-gerer">
         <summary>{T.etageGerer}</summary>
         <div className="menu-etage">
@@ -96,6 +89,67 @@ export function BarreEtages({ projet, etageId, onChoisir, onCommande }: Props) {
           <span className="aide">{T.etageFantomeAide}</span>
         </div>
       </details>
+  );
+  const telephone = useTelephone();
+  const fermerMenu = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest('details')?.removeAttribute('open');
+  if (telephone) {
+    return (
+      <div className="barre-etages barre-etages-tel" role="group" aria-label={T.etages} data-zone="etages">
+        <details className="menu-deroulant" data-zone="etage-liste">
+          <summary>{T.etage} : {courant?.nom ?? ''} ▾</summary>
+          <div className="menu-etage">
+            {etages.map((e) => (
+              <button key={e.id} type="button" className="etage-btn" data-etage={e.id} aria-pressed={e.id === etageId} onClick={(ev) => { onChoisir(e.id); fermerMenu(ev); }}>
+                {e.nom}
+              </button>
+            ))}
+            <button type="button" className="etage-btn" data-action="etage-ajouter" onClick={(ev) => { ajouter(false); fermerMenu(ev); }}>
+              {T.etageAjouter}
+            </button>
+            <button type="button" className="etage-btn" data-action="etage-sous-sol" onClick={(ev) => { ajouter(true); fermerMenu(ev); }}>
+              {T.etageSousSol}
+            </button>
+          </div>
+        </details>
+        <details className="menu-deroulant" data-zone="menu-importer">
+          <summary>{T.importer} ▾</summary>
+          <div className="menu-etage">
+            <button type="button" className="etage-btn" data-action="dxf-ouvrir" onClick={(ev) => { setImportDxf(true); fermerMenu(ev); }}>
+              {T.importDxf}
+            </button>
+            <button type="button" className="etage-btn" data-action="photo-ouvrir" onClick={(ev) => { setImportPhoto(true); fermerMenu(ev); }}>
+              {T.importPhoto}
+            </button>
+          </div>
+        </details>
+        {importPhoto && <ImportPhoto projet={projet} etageId={etageId} onCommande={onCommande} onFermer={() => setImportPhoto(false)} />}
+        {importDxf && <ImportDxf projet={projet} etageId={etageId} onCommande={onCommande} onFermer={() => setImportDxf(false)} />}
+        {GestionEtage()}
+      </div>
+    );
+  }
+  return (
+    <div className="barre-etages" role="group" aria-label={T.etages} data-zone="etages">
+      {etages.map((e) => (
+        <button key={e.id} type="button" className="etage-btn" data-etage={e.id} aria-pressed={e.id === etageId} onClick={() => onChoisir(e.id)}>
+          {e.nom}
+        </button>
+      ))}
+      <button type="button" className="etage-btn" data-action="etage-ajouter" onClick={() => ajouter(false)}>
+        {T.etageAjouter}
+      </button>
+      <button type="button" className="etage-btn" data-action="etage-sous-sol" onClick={() => ajouter(true)}>
+        {T.etageSousSol}
+      </button>
+      <button type="button" className="etage-btn" data-action="dxf-ouvrir" onClick={() => setImportDxf(true)}>
+        {T.importDxf}
+      </button>
+      <button type="button" className="etage-btn" data-action="photo-ouvrir" onClick={() => setImportPhoto(true)}>
+        {T.importPhoto}
+      </button>
+      {importPhoto && <ImportPhoto projet={projet} etageId={etageId} onCommande={onCommande} onFermer={() => setImportPhoto(false)} />}
+      {importDxf && <ImportDxf projet={projet} etageId={etageId} onCommande={onCommande} onFermer={() => setImportDxf(false)} />}
+      {GestionEtage()}
     </div>
   );
 }

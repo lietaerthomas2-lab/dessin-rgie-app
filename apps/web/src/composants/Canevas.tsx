@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   filsDe,
+  CABLE_PAR_DEFAUT,
+  POSE_PAR_DEFAUT,
+  prochaineLettreCircuit,
   DISJONCTEUR_LIBRE_DEFAUT,
   disjoncteurLibre,
   repereSuivant,
@@ -217,7 +220,7 @@ export function Canevas({ projet, etageId, onAllerAuPlan, onCommande, onMessage 
       if (choix === 'libre') noeud.disjoncteur = DISJONCTEUR_LIBRE_DEFAUT;
       else if (choix === 'nouveau' || !(choix in projet.circuits)) {
         const cid = genererId('circ');
-        cmds.push({ type: 'creerCircuit', circuit: { id: cid, nom: `${T.prefixeCircuit} ${Object.keys(projet.circuits).length + 1}`, disjoncteur: DISJONCTEUR_PAR_DEFAUT } });
+        cmds.push({ type: 'creerCircuit', circuit: { id: cid, nom: `${T.prefixeCircuit} ${prochaineLettreCircuit(projet)}`, nomAuto: true, disjoncteur: DISJONCTEUR_PAR_DEFAUT, cable: CABLE_PAR_DEFAUT, pose: POSE_PAR_DEFAUT } });
         noeud.circuitId = cid;
       } else noeud.circuitId = choix;
     }

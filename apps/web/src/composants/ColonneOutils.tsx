@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Icone } from './Icones.tsx';
+import { BoutonsHistorique } from './BoutonsHistorique.tsx';
 import { SymboleIcone } from './SymboleIcone.tsx';
 import type { NomIcone } from './Icones.tsx';
 
@@ -7,6 +8,8 @@ import type { NomIcone } from './Icones.tsx';
 export function ColonneOutils({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
   return (
     <div className={`colonne-outils ${className}`.trim()} role="toolbar" aria-label={label}>
+      <BoutonsHistorique />
+      <SeparateurOutils />
       {children}
     </div>
   );
@@ -33,11 +36,13 @@ interface Props {
   danger?: boolean;
   desactive?: boolean;
   compact?: boolean;
+  /** Petit compteur affiché sur le bouton */
+  badge?: string | undefined;
   donnees?: Record<string, string>;
   onClick: (e: MouseEvent<HTMLButtonElement>) => void;
 }
 
-export function BoutonOutil({ icone, symboleId, texte, nom, titre, actif, danger = false, desactive = false, compact = false, donnees = {}, onClick }: Props) {
+export function BoutonOutil({ icone, symboleId, texte, nom, titre, actif, danger = false, desactive = false, compact = false, badge, donnees = {}, onClick }: Props) {
   return (
     <button
       type="button"
@@ -51,6 +56,7 @@ export function BoutonOutil({ icone, symboleId, texte, nom, titre, actif, danger
     >
       {symboleId !== undefined ? <SymboleIcone id={symboleId} taille={26} /> : <Icone nom={icone} />}
       {texte !== '' && <span>{texte}</span>}
+      {badge !== undefined && <i className="outil-badge" aria-hidden="true">{badge}</i>}
     </button>
   );
 }

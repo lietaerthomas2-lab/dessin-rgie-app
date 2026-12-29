@@ -1,7 +1,9 @@
 import { construireCartouche, listeCircuitsDetaillee, TABLEAU_PAR_DEFAUT } from '@dessin-rgie/core';
 import type { Projet } from '@dessin-rgie/core';
+import { enregistrerFichier, nomDeFichier } from '../lib/fichier.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
+import { BoutonOutil, ColonneOutils } from './ColonneOutils.tsx';
 import { PageA4 } from './PageA4.tsx';
 
 const LIGNES_PAR_PAGE = 20;
@@ -72,13 +74,32 @@ export function PageListeCircuits({ projet, page, numero, total }: { projet: Pro
   );
 }
 
-export function ListeCircuits({ projet }: { projet: Projet }) {
+/** Liste des circuits au format CSV (séparateur « ; », ouvre directement dans Excel). */
+export function listeCircuitsCsv(projet: Projet): string {
+  const champ = (v: string | number | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lignes = listeCircuitsDetaillee(projet, bibliotheque).map((l) => [l.lettre, l.nom, l.coffret, l.protection ?? T.protectionAConfirmer, l.cable, l.nbPoints].map(champ).join(';'));
+  return '\uFEFF' + [[T.lettre, T.designation, 'Coffret', T.protection, T.cable, T.nbPoints].map(champ).join(';'), ...lignes].join('\r\n') + '\r\n';
+}
+
+export function ListeCircuits({ projet, onMessage }: { projet: Projet; onMessage?: (m: string) => void }) {
   const pages = decouperCircuits(projet);
+  const exporter = async () => {
+    const nom = nomDeFichier(projet.infos.titre).replace('.dessin-rgie.json', ' - circuits.csv');
+    const d = await enregistrerFichier(nom, new Blob([listeCircuitsCsv(projet)], { type: 'text/csv;charset=utf-8' }));
+    if (d === 'dossier') onMessage?.(T.syncExportDossier);
+  };
   return (
-    <div className="zone-unifilaire" data-vue="liste-circuits">
-      {pages.map((page, n) => (
-        <PageListeCircuits key={n} projet={projet} page={page} numero={n + 1} total={pages.length} />
-      ))}
+    <div className="zone-unifilaire-complete uni-avec-colonne">
+      <ColonneOutils label={T.listeOutils}>
+        <BoutonOutil icone="exporter" texte={T.listeCsvCourt} nom={T.listeCsv} titre={T.listeCsvAide} donnees={{ 'data-action': 'liste-csv' }} onClick={() => void exporter()} />
+      </ColonneOutils>
+      <div className="uni-centre">
+        <div className="zone-unifilaire" data-vue="liste-circuits">
+          {pages.map((page, n) => (
+            <PageListeCircuits key={n} projet={projet} page={page} numero={n + 1} total={pages.length} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

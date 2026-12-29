@@ -12,6 +12,9 @@ import {
   numerosPoints,
   PAGE_A4,
   TABLEAU_PAR_DEFAUT,
+  CABLE_PAR_DEFAUT,
+  POSE_PAR_DEFAUT,
+  prochaineLettreCircuit,
   BARRE_PRINCIPALE,
   differentielsAvecGeneral,
   texteDifferentiel,
@@ -28,6 +31,7 @@ import { ChampsDisjoncteur, ChampTexte, DISJONCTEUR_PAR_DEFAUT } from './Champs.
 import { EditeurCircuit } from './EditeurCircuit.tsx';
 import { DIFFERENTIEL_PAR_DEFAUT, EditeurDifferentiel } from './EditeurDifferentiel.tsx';
 import { EditeurSymbole } from './EditeurSymbole.tsx';
+import { Icone } from './Icones.tsx';
 import { GlypheUnifilaireG, GlypheUnifilaireVignette, largeurGlyphe } from './GlypheUnifilaire.tsx';
 import { MenuContextuel } from './MenuContextuel.tsx';
 import { PageA4 } from './PageA4.tsx';
@@ -636,8 +640,11 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
       type: 'creerCircuit',
       circuit: {
         id,
-        nom: `${T.prefixeCircuit} ${Object.keys(projet.circuits).length + 1}`,
+        nom: `${T.prefixeCircuit} ${prochaineLettreCircuit(projet)}`,
+        nomAuto: true,
         disjoncteur: DISJONCTEUR_PAR_DEFAUT,
+        cable: CABLE_PAR_DEFAUT,
+        pose: POSE_PAR_DEFAUT,
         ...(differentielId !== undefined && { differentielId }),
         ...(tableauAffiche !== undefined && { tableauId: tableauAffiche }),
       },
@@ -1024,28 +1031,38 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
           <div className="uni-choix-fond" onPointerDown={() => setChoixBarre(null)} />
           <div className="uni-choix-barre" role="dialog" aria-label={T.barreAjouter} style={{ left: Math.max(8, Math.min(choixBarre.x, window.innerWidth - 240)), top: Math.max(8, Math.min(choixBarre.y + 8, window.innerHeight - 140)) }}>
             <strong>{T.barreAjouter}</strong>
+            <div className="choix-icones">
             <button
               type="button"
+              className="choix-icone"
+              title={T.ajouterDisjoncteur}
+              aria-label={T.ajouterDisjoncteur}
               data-action="barre-disjoncteur"
               onClick={() => {
                 ajouterCircuit(choixBarre.differentielId, choixBarre.x, choixBarre.y);
                 setChoixBarre(null);
               }}
             >
-              {T.ajouterDisjoncteur}
+              <Icone nom="disjoncteur" />
+              <span>{T.outilDisj}</span>
             </button>
             {tableauAffiche === undefined && (
               <button
                 type="button"
+                className="choix-icone"
+                title={T.ajouterDifferentiel}
+                aria-label={T.ajouterDifferentiel}
                 data-action="barre-differentiel"
                 onClick={() => {
                   ajouterDifferentiel(choixBarre.x, choixBarre.y, choixBarre.differentielId ?? BARRE_PRINCIPALE);
                   setChoixBarre(null);
                 }}
               >
-                {T.ajouterDifferentiel}
+                <Icone nom="delta" />
+                <span>{T.outilDiff}</span>
               </button>
             )}
+            </div>
           </div>
         </>
       )}

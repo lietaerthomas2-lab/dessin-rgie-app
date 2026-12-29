@@ -16,6 +16,7 @@ import { boiteDuContenu } from './Plan.tsx';
 import { bibliotheque, parCategorie } from '../symboles.ts';
 import { NOMS_NATURES, T } from '../textes.ts';
 import { ChampNombreLibre, ChampTexte } from './Champs.tsx';
+import { BoutonOutil, ColonneOutils, SeparateurOutils } from './ColonneOutils.tsx';
 import { cadreVue, ElevationSvg } from './ElevationSvg.tsx';
 import type { SelectionVue } from './ElevationSvg.tsx';
 import { PlanStatique } from './PlanStatique.tsx';
@@ -339,12 +340,18 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
 
   return (
     <div className="elevations" data-vue="elevations">
+      <ColonneOutils label={T.evOutils} className="ev-colonne-outils">
+        <BoutonOutil icone="ajuster" texte={T.evGenererCourt} nom={T.evGenerer} titre={T.evGenerer} donnees={{ 'data-action': 'generer-elevations' }} onClick={generer} />
+        <SeparateurOutils />
+        <BoutonOutil icone="multiple" texte={T.outilMultiple} nom={T.selectionMultiple} titre={T.selectionMultipleAide} actif={modeRect} desactive={vue === null} donnees={{ 'data-action': 'ev-multi' }} onClick={() => { setModeRect((m) => !m); setOutilCable(false); setTrace([]); setAjout(''); viderMulti(); }} />
+        <BoutonOutil icone="lien" texte={T.evCableCourt} nom={T.evCableOutil} titre={T.evCableOutil} actif={outilCable} desactive={vue === null} donnees={{ 'data-action': 'outil-cable' }} onClick={() => { setOutilCable(!outilCable); setTrace([]); setCurseur(null); if (!outilCable) { setAjout(''); setModeRect(false); } }} />
+        <BoutonOutil icone="pivoter" texte={T.evAutreFaceCourt} nom={T.evAutreFace} titre={T.evAutreFace} desactive={choisie === undefined} donnees={{ 'data-action': 'autre-face' }} onClick={() => { if (choisie !== undefined) onCommande({ type: 'modifierElevation', id: choisie.id, patch: { cote: choisie.cote === 1 ? -1 : 1 } }); }} />
+        <SeparateurOutils />
+        {nbMulti > 0 && <BoutonOutil icone="supprimer" texte={T.supprimer} nom={T.supprimerSelection} danger donnees={{ 'data-action': 'ev-supprimer-selection' }} onClick={supprimerMulti} />}
+        <BoutonOutil icone="supprimer" texte={T.evSupprimerCourt} nom={T.evSupprimer} titre={T.evSupprimer} danger desactive={choisie === undefined} donnees={{ 'data-action': 'supprimer-elevation' }} onClick={() => { if (choisie !== undefined) { onCommande({ type: 'supprimerElevation', id: choisie.id }); setChoisieId(null); } }} />
+      </ColonneOutils>
+
       <aside className="ev-colonne">
-        <div className="ev-actions">
-          <button type="button" className="primaire" data-action="generer-elevations" onClick={generer}>
-            {T.evGenerer}
-          </button>
-        </div>
         <p className="aide">{T.evAideMini}</p>
         <svg className="ev-miniplan" viewBox={`${boite.x0} ${boite.y0} ${boite.x1 - boite.x0} ${boite.y1 - boite.y0}`} data-mini-plan>
           <PlanStatique projet={projet} etageId={etageId} k={0.05} avecEtiquettes={false} murSurligne={choisie !== undefined ? { murId: choisie.murId, cote: choisie.cote } : undefined} surMur={surMur} />
@@ -369,31 +376,17 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
           <>
             <div className="ev-barre">
               <ChampTexte label={T.evNom} valeur={choisie.nom} onValider={(nom) => onCommande({ type: 'modifierElevation', id: choisie.id, patch: { nom } })} />
-              <button type="button" data-action="autre-face" onClick={() => onCommande({ type: 'modifierElevation', id: choisie.id, patch: { cote: choisie.cote === 1 ? -1 : 1 } })}>
-                {T.evAutreFace}
-              </button>
               <label className="ligne">
                 <input type="checkbox" checked={choisie.dansDossier !== false} onChange={(e) => onCommande({ type: 'modifierElevation', id: choisie.id, patch: { dansDossier: e.currentTarget.checked } })} />
                 {T.evDansDossier}
               </label>
               <ChampNombreLibre label={T.evHauteurPlafond} valeur={Math.round(hauteurPlafondMm(etage) / 10)} min={180} onValider={(cm) => onCommande({ type: 'modifierEtage', id: etageId, patch: { hauteurPlafondMm: cm * 10 } })} />
-              <button type="button" onClick={() => { onCommande({ type: 'supprimerElevation', id: choisie.id }); setChoisieId(null); }} data-action="supprimer-elevation">
-                {T.evSupprimer}
-              </button>
             </div>
-            <div className="ev-multi">
-              <button type="button" className={modeRect ? 'actif' : ''} aria-pressed={modeRect} data-action="ev-multi" title={T.selectionMultipleAide} onClick={() => { setModeRect((m) => !m); setOutilCable(false); setTrace([]); setAjout(''); viderMulti(); }}>
-                {T.selectionMultiple}
-              </button>
-              {nbMulti > 0 && (
-                <>
-                  <span data-zone="ev-nb-selection"><strong>{nbMulti}</strong> {T.multiTitre}</span>
-                  <button type="button" className="danger" data-action="ev-supprimer-selection" onClick={supprimerMulti}>
-                    {T.supprimerSelection}
-                  </button>
-                </>
-              )}
-            </div>
+            {nbMulti > 0 && (
+              <div className="ev-multi">
+                <span data-zone="ev-nb-selection"><strong>{nbMulti}</strong> {T.multiTitre}</span>
+              </div>
+            )}
             <div className="ev-ajout">
               <label>
                 {T.evAjouter}
@@ -409,9 +402,6 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
               <span className="aide">{ajout === '' ? T.evAideEdition : T.evAidePose}</span>
             </div>
             <div className="ev-cable-outil" data-outil-cable>
-              <button type="button" className={outilCable ? 'actif' : ''} aria-pressed={outilCable} data-action="outil-cable" onClick={() => { setOutilCable(!outilCable); setTrace([]); setCurseur(null); if (!outilCable) { setAjout(''); setModeRect(false); } }}>
-                {T.evCableOutil}
-              </button>
               {outilCable && (
                 <>
                   <label>

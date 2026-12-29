@@ -1,5 +1,6 @@
 import { AIDE_INFLUENCE, CODES_INFLUENCE, genererId, LIBELLE_GROUPE_INFLUENCE, lignesInfluences, texteNormal, valeurEcart } from '@dessin-rgie/core';
 import type { Commande, GroupeInfluence, Influence, Projet } from '@dessin-rgie/core';
+import { BoutonOutil, ColonneOutils } from './ColonneOutils.tsx';
 import { T } from '../textes.ts';
 
 interface Props {
@@ -118,14 +119,14 @@ export function Influences({ projet, onCommande }: Props) {
   const lignes = lignesInfluences(projet);
   const ajouter = () => onCommande({ type: 'ajouterInfluence', influence: { id: genererId('inf'), local: '', ecarts: [], explication: '' } });
   return (
-    <div className="influences-vue" data-vue="influences">
+    <div className="zone-unifilaire-complete uni-avec-colonne">
+      <ColonneOutils label={T.infOutils}>
+        <BoutonOutil icone="ajouter" texte={T.influenceAjouterCourt} nom={T.influenceAjouter} titre={T.influenceAjouter} donnees={{ 'data-action': 'influence-ajouter' }} onClick={ajouter} />
+        <BoutonOutil icone="refaire" texte={T.influenceRetablirCourt} nom={T.influenceRetablir} titre={T.influenceRetablir} donnees={{ 'data-action': 'influences-retablir' }} onClick={() => onCommande({ type: 'retablirInfluencesPieces' })} />
+      </ColonneOutils>
+      <div className="uni-centre">
+      <div className="influences-vue" data-vue="influences">
       <div className="uni-outil influences-outil">
-        <button type="button" className="primaire" data-action="influence-ajouter" onClick={ajouter}>
-          {T.influenceAjouter}
-        </button>
-        <button type="button" data-action="influences-retablir" onClick={() => onCommande({ type: 'retablirInfluencesPieces' })}>
-          {T.influenceRetablir}
-        </button>
         <span className="aide">{T.influenceAide}</span>
       </div>
       <AideInfluences />
@@ -235,6 +236,8 @@ export function Influences({ projet, onCommande }: Props) {
             )}
           </tbody>
         </table>
+      </div>
+    </div>
       </div>
     </div>
   );

@@ -797,3 +797,67 @@ button { font: inherit; color: inherit; }
 .sync-panneau button.primaire { background: #1a73e8; border-color: #1a73e8; color: #fff; font-weight: 600; }
 .sync-panneau label.champ-inline { display: flex; flex-direction: column; gap: 4px; align-items: stretch; color: #333; }
 .sync-panneau strong, .sync-panneau h4 { color: #1a1a1a; }
+
+/* palette : favoris, récents */
+.palette-item { position: relative; display: flex; }
+.palette-item > .palette-symbole { flex: 1; }
+.palette-etoile { position: absolute; top: 2px; right: 2px; border: none; background: transparent; color: #b6bcc6; font-size: 15px; line-height: 1; padding: 4px 5px; cursor: pointer; border-radius: 6px; }
+.palette-etoile.actif { color: #e8a317; }
+.palette-etoile:hover { background: rgba(0,0,0,.06); }
+.palette-rapide { border: 1px solid var(--bord); border-radius: 10px; background: var(--fond); padding-bottom: 2px; }
+.palette-rapide h4 { margin: 0; padding: 8px 10px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--texte-doux); }
+.palette-symbole.courant { background: var(--accent-doux); border-color: var(--accent); }
+
+/* annuler / rétablir : compteurs */
+.outils-historique { display: flex; gap: 2px; justify-content: center; }
+.colonne-outils .outils-historique .outil-bouton { position: relative; min-height: 40px; flex: 1; }
+.colonne-outils .outils-historique .outil-bouton span { display: none; }
+.outil-badge, .entete-badge { position: absolute; top: 1px; right: 2px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: var(--accent, #1a73e8); color: #fff; font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; }
+.entete-actions button { position: relative; }
+.colonne-historique { padding: 0; border: 0; background: transparent; margin-bottom: 4px; }
+
+/* colonnes d'outils des onglets Élévations, Influences, Dossier, Liste, Galerie */
+.elevations > .ev-colonne-outils { flex: 0 0 76px; align-self: flex-start; position: sticky; top: 0; }
+.uni-centre > .influences-vue, .uni-centre > .zone-galerie { flex: 1; min-height: 0; }
+.uni-centre > .zone-galerie { overflow: auto; }
+.zone-unifilaire-complete.uni-avec-colonne > .uni-centre > .zone-unifilaire { flex: 1; }
+
+/* menu contextuel du plan */
+.menu-actions { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.menu-action { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; background: #f2f4f7; border: 1px solid var(--bord); border-radius: 8px; color: #1a1a1a; font-size: 14px; cursor: pointer; }
+.menu-action:hover:not(:disabled) { background: #e6eaf0; }
+.menu-action:disabled { opacity: .4; cursor: default; }
+.menu-action svg { width: 18px; height: 18px; flex: none; }
+
+/* choix « Ajouter sur cette barre » : symboles en boutons */
+.choix-icones { display: flex; gap: 8px; }
+.choix-icone { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; background: #f2f4f7; border: 1px solid var(--bord, #b8c0cc); border-radius: 8px; color: #1a1a1a; font-size: 12px; cursor: pointer; }
+.choix-icone svg { width: 34px; height: 34px; }
+.choix-icone:hover { background: var(--accent-doux, #e3eeff); }
+
+/* Sélection + Multiple : un seul bloc */
+.outils .outil-groupe { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--bord); border-radius: 12px; padding: 2px; }
+.outils .outil-groupe button { min-height: 44px; }
+.outils .outil-groupe .outil-multi { min-height: 36px; flex-direction: row; gap: 4px; font-size: 11px; }
+.outils .outil-groupe .outil-multi svg { width: 16px; height: 16px; }
+
+/* Téléphone : barre d'outils défilante (le premier outil reste atteignable) */
+@media (max-width: 1100px) {
+  .outils { justify-content: flex-start; scroll-snap-type: x proximity; }
+  .outils > :first-child { margin-left: auto; }
+  .outils > :last-child { margin-right: auto; }
+  .outils > * { flex: none; }
+  .outils .outil-groupe { flex-direction: row; }
+  .outils .outil-groupe .outil-multi { flex-direction: column; min-height: 54px; font-size: 12px; }
+  .outils .outil-groupe .outil-multi svg { width: 24px; height: 24px; }
+}
+
+/* Téléphone : étages, création et import dans des menus déroulants */
+.barre-etages-tel { flex-wrap: nowrap; gap: 4px; padding: 6px 8px; }
+.barre-etages-tel .menu-deroulant > summary, .barre-etages-tel > details > summary { padding: 6px 8px; font-size: 13px; }
+.barre-etages-tel .menu-deroulant { min-width: 0; }
+.barre-etages-tel .menu-deroulant > summary { overflow: hidden; text-overflow: ellipsis; max-width: 42vw; }
+.barre-etages-tel .menu-deroulant { position: relative; }
+.barre-etages-tel .menu-deroulant > summary { list-style: none; cursor: pointer; padding: 8px 12px; border: 1px solid #c9d1d9; border-radius: 8px; background: #fff; white-space: nowrap; min-height: 40px; display: flex; align-items: center; }
+.barre-etages-tel .menu-etage { width: min(260px, 80vw); }
+.barre-etages-tel .menu-etage .etage-btn { text-align: left; border-radius: 8px; min-height: 40px; }

@@ -27,6 +27,7 @@ import { choisirDossier, etatDossier, nomDossier, oublierDossier, reautoriserDos
 import type { EtatSync } from './lib/dossierSync.ts';
 import { driveClientId, driveConnecter, driveDeconnecter, driveDefinirClientId, driveEtat, prechargerGoogle } from './lib/driveApi.ts';
 import type { EtatDrive } from './lib/driveApi.ts';
+import { BoutonsHistorique, ContexteHistorique, compteur } from './composants/BoutonsHistorique.tsx';
 import { auMoinsUn, ecrireAuto } from './lib/sauvegardeAuto.ts';
 import { exporterProjet, lireFichierProjet, nomDeFichier, projetEnJson } from './lib/fichier.ts';
 import { charger, sauvegarder } from './lib/stockage.ts';
@@ -280,297 +281,306 @@ export function App() {
     statut === 'ok' ? T.enregistre : statut === 'enregistrement' ? T.enregistrement : T.erreurEnregistrement;
 
   return (
-    <div className="app">
-      <header className="entete">
-        <input
-          className="titre-projet"
-          aria-label={T.titreProjetPlaceholder}
-          placeholder={T.titreProjetPlaceholder}
-          // key : le champ se réinitialise quand un autre projet est ouvert
-          key={projet.infos.titre}
-          defaultValue={projet.infos.titre}
-          onBlur={(e) => {
-            if (e.currentTarget.value !== projet.infos.titre) {
-              onCommande({ type: 'modifierInfos', patch: { titre: e.currentTarget.value } });
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-          }}
-        />
-        <div className="entete-actions">
-          <button type="button" onClick={undo} disabled={historique.passe.length === 0} aria-label={T.annuler} title={`${T.annuler} (Ctrl+Z)`}>
-            <Icone nom="annuler" />
-          </button>
-          <button type="button" onClick={redo} disabled={historique.futur.length === 0} aria-label={T.refaire} title={`${T.refaire} (Ctrl+Y)`}>
-            <Icone nom="refaire" />
-          </button>
-          <span className="separateur" />
-          <button type="button" onClick={nouveau} aria-label={T.nouveau} title={T.nouveau}>
-            <Icone nom="nouveau" />
-            <span className="libelle">{T.nouveau}</span>
-          </button>
-          <button type="button" onClick={() => champFichier.current?.click()} aria-label={T.ouvrir} title={T.ouvrir}>
-            <Icone nom="ouvrir" />
-            <span className="libelle">{T.ouvrir}</span>
-          </button>
-          <button type="button" onClick={() => void exporterProjet(projet).then((d) => { if (d === 'dossier') afficherMessage(T.syncExportDossier); })} aria-label={T.exporter} title={T.exporter}>
-            <Icone nom="exporter" />
-            <span className="libelle">{T.exporter}</span>
-          </button>
-          <div className="sync-zone">
-            <button type="button" className={`sync-bouton ${sauvegardeActive ? 'actif' : sauvegardeAttente ? 'a-autoriser' : 'inactif'}`} data-action="sync-ouvrir" aria-expanded={syncOuvert} aria-label={T.syncTitre} title={T.syncTitre} onClick={() => { setSyncOuvert((o) => !o); void prechargerGoogle().catch(() => {}); }}>
-              <Icone nom="nuage" />
-              <span className="libelle">{T.syncLibelle}</span>
-              {(sauvegardeActive || sauvegardeAttente) && <span className="sync-point" data-etat={sauvegardeActive ? 'actif' : 'a-autoriser'} />}
+    <ContexteHistorique.Provider value={{ annuler: undo, refaire: redo, nbPasse: historique.passe.length, nbFutur: historique.futur.length }}>
+      <div className="app">
+        <header className="entete">
+          <input
+            className="titre-projet"
+            aria-label={T.titreProjetPlaceholder}
+            placeholder={T.titreProjetPlaceholder}
+            // key : le champ se réinitialise quand un autre projet est ouvert
+            key={projet.infos.titre}
+            defaultValue={projet.infos.titre}
+            onBlur={(e) => {
+              if (e.currentTarget.value !== projet.infos.titre) {
+                onCommande({ type: 'modifierInfos', patch: { titre: e.currentTarget.value } });
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+          />
+          <div className="entete-actions">
+            <button type="button" onClick={undo} disabled={historique.passe.length === 0} aria-label={T.annuler} title={`${T.annuler} (Ctrl+Z)`}>
+              <Icone nom="annuler" />
+              {historique.passe.length > 0 && <i className="entete-badge">{compteur(historique.passe.length)}</i>}
             </button>
-            {syncOuvert && (
-              <div className="sync-panneau" role="dialog" aria-label={T.syncTitre} data-zone="sync-panneau">
-                <strong>{T.syncTitre}</strong>
-                <p>{T.syncAide}</p>
-                {synchroDisponible() ? (
-                  <section className="sync-section" data-zone="sync-dossier">
-                    <h4>{T.syncSectionDossier}</h4>
-                    {syncNom !== null && (
-                      <p>
-                        {T.syncDossier} <strong data-zone="sync-nom">{syncNom}</strong>
-                      </p>
-                    )}
-                    {syncEtat === 'actif' && <p className="sync-ok">{T.syncActive}</p>}
-                    {syncEtat === 'a-autoriser' && <p>{T.syncReautoriserAide}</p>}
-                    <div className="sync-boutons">
-                      {syncEtat === 'a-autoriser' && (
-                        <button type="button" className="primaire" data-action="sync-reautoriser" onClick={() => void syncReautoriser()}>
-                          {T.syncReautoriser}
-                        </button>
-                      )}
-                      <button type="button" data-action="sync-choisir" onClick={() => void syncChoisir()}>
-                        {syncNom === null ? T.syncChoisir : T.syncChanger}
-                      </button>
+            <button type="button" onClick={redo} disabled={historique.futur.length === 0} aria-label={T.refaire} title={`${T.refaire} (Ctrl+Y)`}>
+              <Icone nom="refaire" />
+              {historique.futur.length > 0 && <i className="entete-badge">{compteur(historique.futur.length)}</i>}
+            </button>
+            <span className="separateur" />
+            <button type="button" onClick={nouveau} aria-label={T.nouveau} title={T.nouveau}>
+              <Icone nom="nouveau" />
+              <span className="libelle">{T.nouveau}</span>
+            </button>
+            <button type="button" onClick={() => champFichier.current?.click()} aria-label={T.ouvrir} title={T.ouvrir}>
+              <Icone nom="ouvrir" />
+              <span className="libelle">{T.ouvrir}</span>
+            </button>
+            <button type="button" onClick={() => void exporterProjet(projet).then((d) => { if (d === 'dossier') afficherMessage(T.syncExportDossier); })} aria-label={T.exporter} title={T.exporter}>
+              <Icone nom="exporter" />
+              <span className="libelle">{T.exporter}</span>
+            </button>
+            <div className="sync-zone">
+              <button type="button" className={`sync-bouton ${sauvegardeActive ? 'actif' : sauvegardeAttente ? 'a-autoriser' : 'inactif'}`} data-action="sync-ouvrir" aria-expanded={syncOuvert} aria-label={T.syncTitre} title={T.syncTitre} onClick={() => { setSyncOuvert((o) => !o); void prechargerGoogle().catch(() => {}); }}>
+                <Icone nom="nuage" />
+                <span className="libelle">{T.syncLibelle}</span>
+                {(sauvegardeActive || sauvegardeAttente) && <span className="sync-point" data-etat={sauvegardeActive ? 'actif' : 'a-autoriser'} />}
+              </button>
+              {syncOuvert && (
+                <div className="sync-panneau" role="dialog" aria-label={T.syncTitre} data-zone="sync-panneau">
+                  <strong>{T.syncTitre}</strong>
+                  <p>{T.syncAide}</p>
+                  {synchroDisponible() ? (
+                    <section className="sync-section" data-zone="sync-dossier">
+                      <h4>{T.syncSectionDossier}</h4>
                       {syncNom !== null && (
-                        <button type="button" data-action="sync-desactiver" onClick={() => void syncDesactiver()}>
-                          {T.syncDesactiver}
+                        <p>
+                          {T.syncDossier} <strong data-zone="sync-nom">{syncNom}</strong>
+                        </p>
+                      )}
+                      {syncEtat === 'actif' && <p className="sync-ok">{T.syncActive}</p>}
+                      {syncEtat === 'a-autoriser' && <p>{T.syncReautoriserAide}</p>}
+                      <div className="sync-boutons">
+                        {syncEtat === 'a-autoriser' && (
+                          <button type="button" className="primaire" data-action="sync-reautoriser" onClick={() => void syncReautoriser()}>
+                            {T.syncReautoriser}
+                          </button>
+                        )}
+                        <button type="button" data-action="sync-choisir" onClick={() => void syncChoisir()}>
+                          {syncNom === null ? T.syncChoisir : T.syncChanger}
+                        </button>
+                        {syncNom !== null && (
+                          <button type="button" data-action="sync-desactiver" onClick={() => void syncDesactiver()}>
+                            {T.syncDesactiver}
+                          </button>
+                        )}
+                      </div>
+                    </section>
+                  ) : (
+                    <p className="sync-info">{T.syncNonDispo}</p>
+                  )}
+                  <section className="sync-section" data-zone="sync-drive">
+                    <h4>{T.syncSectionDrive}</h4>
+                    <p>{T.driveAide}</p>
+                    <label className="champ-inline">
+                      {T.driveIdentifiant}
+                      <input type="text" data-champ="drive-client-id" value={driveId} placeholder="123456789-abc.apps.googleusercontent.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => setDriveId(e.currentTarget.value)} />
+                    </label>
+                    {driveEtatUi === 'actif' && <p className="sync-ok">{T.driveActif}</p>}
+                    {driveEtatUi === 'a-connecter' && <p>{T.driveReconnecterAide}</p>}
+                    <div className="sync-boutons">
+                      <button type="button" className={driveEtatUi === 'a-connecter' ? 'primaire' : ''} data-action="drive-connecter" disabled={driveId.trim() === ''} onClick={() => void driveConnecterClic()}>
+                        {driveEtatUi === 'inactif' ? T.driveConnecter : T.driveReconnecter}
+                      </button>
+                      {driveEtatUi !== 'inactif' && (
+                        <button type="button" data-action="drive-deconnecter" onClick={driveDeconnecterClic}>
+                          {T.driveDeconnecter}
                         </button>
                       )}
                     </div>
                   </section>
-                ) : (
-                  <p className="sync-info">{T.syncNonDispo}</p>
-                )}
-                <section className="sync-section" data-zone="sync-drive">
-                  <h4>{T.syncSectionDrive}</h4>
-                  <p>{T.driveAide}</p>
-                  <label className="champ-inline">
-                    {T.driveIdentifiant}
-                    <input type="text" data-champ="drive-client-id" value={driveId} placeholder="123456789-abc.apps.googleusercontent.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => setDriveId(e.currentTarget.value)} />
-                  </label>
-                  {driveEtatUi === 'actif' && <p className="sync-ok">{T.driveActif}</p>}
-                  {driveEtatUi === 'a-connecter' && <p>{T.driveReconnecterAide}</p>}
                   <div className="sync-boutons">
-                    <button type="button" className={driveEtatUi === 'a-connecter' ? 'primaire' : ''} data-action="drive-connecter" disabled={driveId.trim() === ''} onClick={() => void driveConnecterClic()}>
-                      {driveEtatUi === 'inactif' ? T.driveConnecter : T.driveReconnecter}
-                    </button>
-                    {driveEtatUi !== 'inactif' && (
-                      <button type="button" data-action="drive-deconnecter" onClick={driveDeconnecterClic}>
-                        {T.driveDeconnecter}
+                    {sauvegardeActive && (
+                      <button type="button" data-action="sync-maintenant" onClick={() => void syncMaintenant()}>
+                        {T.syncMaintenant}
                       </button>
                     )}
-                  </div>
-                </section>
-                <div className="sync-boutons">
-                  {sauvegardeActive && (
-                    <button type="button" data-action="sync-maintenant" onClick={() => void syncMaintenant()}>
-                      {T.syncMaintenant}
+                    <button type="button" onClick={() => setSyncOuvert(false)}>
+                      {T.syncFermer}
                     </button>
-                  )}
-                  <button type="button" onClick={() => setSyncOuvert(false)}>
-                    {T.syncFermer}
-                  </button>
+                  </div>
                 </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="bascule-panneau"
+              aria-pressed={panneauOuvert}
+              onClick={() => setPanneauOuvert((o) => !o)}
+              aria-label={T.legende}
+              title={T.legende}
+            >
+              <Icone nom="legende" />
+            </button>
+            <input
+              ref={champFichier}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(e) => {
+                void ouvrirFichier(e.currentTarget.files?.[0]);
+                e.currentTarget.value = '';
+              }}
+            />
+          </div>
+          <span className={`statut ${statut}`} role="status">
+            {libelleStatut}
+          </span>
+        </header>
+
+        <div className="onglets" role="tablist">
+          <button type="button" role="tab" aria-selected={vueActive === 'plan'} onClick={() => setVueActive('plan')}>
+            {T.ongletPlan}
+          </button>
+          <button type="button" role="tab" aria-selected={vueActive === 'unifilaire' || vueActive === 'canevas'} onClick={() => setVueActive('unifilaire')}>
+            {T.ongletUnifilaire}
+          </button>
+          <button type="button" role="tab" aria-selected={vueActive === 'elevations'} onClick={() => setVueActive('elevations')}>
+            {T.ongletElevations}
+          </button>
+          <button type="button" role="tab" aria-selected={vueActive === 'terre'} onClick={() => setVueActive('terre')}>
+            {T.ongletTerre}
+          </button>
+          <button type="button" role="tab" aria-selected={vueActive === 'influences'} onClick={() => setVueActive('influences')}>
+            {T.ongletInfluences}
+          </button>
+          <button type="button" role="tab" aria-selected={vueActive === 'dossier'} onClick={() => setVueActive('dossier')}>
+            {T.ongletDossier}
+          </button>
+          <button type="button" role="tab" aria-selected={vueActive === 'liste'} onClick={() => setVueActive('liste')}>
+            {T.ongletListe}
+          </button>
+          <button type="button" role="tab" aria-selected={vueActive === 'galerie'} onClick={() => setVueActive('galerie')}>
+            {T.ongletGalerie}
+          </button>
+        </div>
+
+        <div className={vueActive === 'plan' ? (outil === 'symbole' ? 'corps avec-palette' : 'corps') : 'corps sans-outils'}>
+          {vueActive === 'plan' && (
+          <nav className="outils" aria-label="Outils">
+          <div className="colonne-outils colonne-historique">
+            <BoutonsHistorique />
+          </div>
+            <div className="outil-groupe" role="group" aria-label={T.outilSelection}>
+              <button type="button" aria-pressed={outil === 'selection'} onClick={() => setOutil('selection')}>
+                <Icone nom="selection" />
+                <span>{T.outilSelection}</span>
+              </button>
+              <button type="button" className="outil-multi" data-action="plan-multi-mode" aria-pressed={modeRectangle} title={T.rectangleSelection} onClick={() => { setOutil('selection'); setModeRectangle((m) => !m); }}>
+                <Icone nom="multiple" />
+                <span>{T.outilMultiple}</span>
+              </button>
+            </div>
+            <button type="button" aria-pressed={outil === 'mur'} onClick={() => setOutil('mur')}>
+              <Icone nom="mur" />
+              <span>{T.outilMur}</span>
+            </button>
+            <button type="button" aria-pressed={outil === 'arc'} onClick={() => setOutil('arc')}>
+              <Icone nom="arc" />
+              <span>{T.outilArc}</span>
+            </button>
+            <button type="button" aria-pressed={outil === 'porte'} onClick={() => setOutil('porte')}>
+              <Icone nom="porte" />
+              <span>{T.outilPorte}</span>
+            </button>
+            <button type="button" aria-pressed={outil === 'fenetre'} onClick={() => setOutil('fenetre')}>
+              <Icone nom="fenetre" />
+              <span>{T.outilFenetre}</span>
+            </button>
+            <button type="button" aria-pressed={outil === 'baie'} onClick={() => setOutil('baie')}>
+              <Icone nom="baie" />
+              <span>{T.outilBaie}</span>
+            </button>
+            <button type="button" aria-pressed={outil === 'escalier'} onClick={() => setOutil('escalier')}>
+              <Icone nom="escalier" />
+              <span>{T.outilEscalier}</span>
+            </button>
+            <button type="button" aria-pressed={outil === 'colimacon'} onClick={() => setOutil('colimacon')}>
+              <Icone nom="colimacon" />
+              <span>{T.outilColimacon}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={outil === 'symbole'}
+              onClick={() => {
+                setOutil('symbole');
+                if (symboleId === null && listeSymboles[0] !== undefined) setSymboleId(listeSymboles[0].id);
+              }}
+            >
+              <Icone nom="symbole" />
+              <span>{T.outilSymbole}</span>
+            </button>
+            <button type="button" aria-pressed={outil === 'lier'} onClick={() => setOutil('lier')}>
+              <Icone nom="lien" />
+              <span>{T.outilLier}</span>
+            </button>
+            <span className="separateur" />
+            <button type="button" aria-pressed={grille} onClick={() => setGrille((g) => !g)}>
+              <Icone nom="grille" />
+              <span>{T.grille}</span>
+            </button>
+            <button type="button" aria-pressed={ortho} onClick={() => setOrtho((o) => !o)}>
+              <Icone nom="ortho" />
+              <span>{T.ortho}</span>
+            </button>
+          </nav>
+          )}
+
+          {vueActive === 'plan' && outil === 'symbole' && <Palette symboleId={symboleId} onChoisir={choisirSymbole} />}
+          <main className="centre">
+            {(vueActive === 'plan' || vueActive === 'unifilaire' || vueActive === 'canevas' || vueActive === 'elevations' || vueActive === 'terre') && (
+              <BarreEtages projet={projet} etageId={ETAGE} onChoisir={choisirEtage} onCommande={onCommande} />
+            )}
+            {(vueActive === 'unifilaire' || vueActive === 'canevas') && (
+              <div className="uni-mode" role="group" aria-label={T.modeUniAide}>
+                <button type="button" data-mode="page" aria-pressed={vueActive === 'unifilaire'} onClick={() => setVueActive('unifilaire')}>
+                  {T.modeUniPage}
+                </button>
+                <button type="button" data-mode="editeur" aria-pressed={vueActive === 'canevas'} onClick={() => setVueActive('canevas')}>
+                  {T.modeUniEditeur}
+                </button>
+                <span className="aide">{T.modeUniAide}</span>
               </div>
             )}
+            {vueActive === 'canevas' && <Canevas projet={projet} etageId={ETAGE} onAllerAuPlan={allerAuPlan} onCommande={onCommande} onMessage={afficherMessage} />}
+            {vueActive === 'elevations' && <Elevations projet={projet} etageId={ETAGE} onCommande={onCommande} onMessage={afficherMessage} />}
+            {vueActive === 'terre' && <SchemaTerre projet={projet} etageId={ETAGE} onCommande={onCommande} onMessage={afficherMessage} />}
+            {vueActive === 'influences' && <Influences projet={projet} onCommande={onCommande} />}
+            {vueActive === 'dossier' && <Dossier projet={projet} onCommande={onCommande} />}
+            {vueActive === 'liste' && <ListeCircuits projet={projet} onMessage={afficherMessage} />}
+            {vueActive === 'galerie' && <Galerie projet={projet} onPoser={poserDepuisGalerie} onCommande={onCommande} onMessage={afficherMessage} />}
+            {vueActive === 'unifilaire' && <Unifilaire projet={projet} etageId={ETAGE} onCommande={onCommande} onAllerAuPlan={allerAuPlan} onMessage={afficherMessage} />}
+            {vueActive === 'plan' && <Plan
+              projet={projet}
+              etageId={ETAGE}
+              outil={outil}
+              symboleId={symboleId}
+              selection={selection}
+              onSelection={setSelection}
+              grille={grille}
+              ortho={ortho}
+              onCommande={onCommande}
+              onMessage={afficherMessage}
+              ajustement={ajustement}
+              modeRectangle={modeRectangle}
+              onModeRectangle={setModeRectangle}
+            />}
+          </main>
+
+          <aside className={panneauOuvert ? 'panneau ouvert' : 'panneau'}>
+            <button type="button" className="fermer-panneau" onClick={() => setPanneauOuvert(false)} aria-label="Fermer">
+              <Icone nom="fermer" />
+            </button>
+            <PanneauSelection projet={projet} selection={selection} onCommande={onCommande} />
+            <PanneauAPlacer projet={projet} etageId={ETAGE} onVoir={(id) => { allerAuPlan(id); setPanneauOuvert(false); }} />
+            <PanneauPieces projet={projet} etageId={ETAGE} selectionnee={selection?.type === 'piece' ? selection.id : null} onChoisir={(id) => setSelection({ type: 'piece', id })} onCommande={onCommande} />
+            <PanneauCircuits projet={projet} onCommande={onCommande} />
+            <PanneauLegende projet={projet} etageId={ETAGE} />
+            <PanneauMateriel projet={projet} />
+            <PanneauTableau projet={projet} onCommande={onCommande} />
+            <PanneauInfos projet={projet} onCommande={onCommande} />
+            <GestionAnnexes projet={projet} onCommande={onCommande} />
+          </aside>
+        </div>
+
+        {message !== null && (
+          <div className="message" role="alert">
+            {message}
           </div>
-          <button
-            type="button"
-            className="bascule-panneau"
-            aria-pressed={panneauOuvert}
-            onClick={() => setPanneauOuvert((o) => !o)}
-            aria-label={T.legende}
-            title={T.legende}
-          >
-            <Icone nom="legende" />
-          </button>
-          <input
-            ref={champFichier}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={(e) => {
-              void ouvrirFichier(e.currentTarget.files?.[0]);
-              e.currentTarget.value = '';
-            }}
-          />
-        </div>
-        <span className={`statut ${statut}`} role="status">
-          {libelleStatut}
-        </span>
-      </header>
-
-      <div className="onglets" role="tablist">
-        <button type="button" role="tab" aria-selected={vueActive === 'plan'} onClick={() => setVueActive('plan')}>
-          {T.ongletPlan}
-        </button>
-        <button type="button" role="tab" aria-selected={vueActive === 'unifilaire' || vueActive === 'canevas'} onClick={() => setVueActive('unifilaire')}>
-          {T.ongletUnifilaire}
-        </button>
-        <button type="button" role="tab" aria-selected={vueActive === 'elevations'} onClick={() => setVueActive('elevations')}>
-          {T.ongletElevations}
-        </button>
-        <button type="button" role="tab" aria-selected={vueActive === 'terre'} onClick={() => setVueActive('terre')}>
-          {T.ongletTerre}
-        </button>
-        <button type="button" role="tab" aria-selected={vueActive === 'influences'} onClick={() => setVueActive('influences')}>
-          {T.ongletInfluences}
-        </button>
-        <button type="button" role="tab" aria-selected={vueActive === 'dossier'} onClick={() => setVueActive('dossier')}>
-          {T.ongletDossier}
-        </button>
-        <button type="button" role="tab" aria-selected={vueActive === 'liste'} onClick={() => setVueActive('liste')}>
-          {T.ongletListe}
-        </button>
-        <button type="button" role="tab" aria-selected={vueActive === 'galerie'} onClick={() => setVueActive('galerie')}>
-          {T.ongletGalerie}
-        </button>
-      </div>
-
-      <div className={vueActive === 'plan' ? (outil === 'symbole' ? 'corps avec-palette' : 'corps') : 'corps sans-outils'}>
-        {vueActive === 'plan' && (
-        <nav className="outils" aria-label="Outils">
-          <button type="button" aria-pressed={outil === 'selection'} onClick={() => setOutil('selection')}>
-            <Icone nom="selection" />
-            <span>{T.outilSelection}</span>
-          </button>
-          <button type="button" data-action="plan-multi-mode" aria-pressed={modeRectangle} title={T.rectangleSelection} onClick={() => { setOutil('selection'); setModeRectangle((m) => !m); }}>
-            <Icone nom="multiple" />
-            <span>{T.outilMultiple}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'mur'} onClick={() => setOutil('mur')}>
-            <Icone nom="mur" />
-            <span>{T.outilMur}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'arc'} onClick={() => setOutil('arc')}>
-            <Icone nom="arc" />
-            <span>{T.outilArc}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'porte'} onClick={() => setOutil('porte')}>
-            <Icone nom="porte" />
-            <span>{T.outilPorte}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'fenetre'} onClick={() => setOutil('fenetre')}>
-            <Icone nom="fenetre" />
-            <span>{T.outilFenetre}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'baie'} onClick={() => setOutil('baie')}>
-            <Icone nom="baie" />
-            <span>{T.outilBaie}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'escalier'} onClick={() => setOutil('escalier')}>
-            <Icone nom="escalier" />
-            <span>{T.outilEscalier}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'colimacon'} onClick={() => setOutil('colimacon')}>
-            <Icone nom="colimacon" />
-            <span>{T.outilColimacon}</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={outil === 'symbole'}
-            onClick={() => {
-              setOutil('symbole');
-              if (symboleId === null && listeSymboles[0] !== undefined) setSymboleId(listeSymboles[0].id);
-            }}
-          >
-            <Icone nom="symbole" />
-            <span>{T.outilSymbole}</span>
-          </button>
-          <button type="button" aria-pressed={outil === 'lier'} onClick={() => setOutil('lier')}>
-            <Icone nom="lien" />
-            <span>{T.outilLier}</span>
-          </button>
-          <span className="separateur" />
-          <button type="button" aria-pressed={grille} onClick={() => setGrille((g) => !g)}>
-            <Icone nom="grille" />
-            <span>{T.grille}</span>
-          </button>
-          <button type="button" aria-pressed={ortho} onClick={() => setOrtho((o) => !o)}>
-            <Icone nom="ortho" />
-            <span>{T.ortho}</span>
-          </button>
-        </nav>
         )}
-
-        {vueActive === 'plan' && outil === 'symbole' && <Palette symboleId={symboleId} onChoisir={choisirSymbole} />}
-        <main className="centre">
-          {(vueActive === 'plan' || vueActive === 'unifilaire' || vueActive === 'canevas' || vueActive === 'elevations' || vueActive === 'terre') && (
-            <BarreEtages projet={projet} etageId={ETAGE} onChoisir={choisirEtage} onCommande={onCommande} />
-          )}
-          {(vueActive === 'unifilaire' || vueActive === 'canevas') && (
-            <div className="uni-mode" role="group" aria-label={T.modeUniAide}>
-              <button type="button" data-mode="page" aria-pressed={vueActive === 'unifilaire'} onClick={() => setVueActive('unifilaire')}>
-                {T.modeUniPage}
-              </button>
-              <button type="button" data-mode="editeur" aria-pressed={vueActive === 'canevas'} onClick={() => setVueActive('canevas')}>
-                {T.modeUniEditeur}
-              </button>
-              <span className="aide">{T.modeUniAide}</span>
-            </div>
-          )}
-          {vueActive === 'canevas' && <Canevas projet={projet} etageId={ETAGE} onAllerAuPlan={allerAuPlan} onCommande={onCommande} onMessage={afficherMessage} />}
-          {vueActive === 'elevations' && <Elevations projet={projet} etageId={ETAGE} onCommande={onCommande} onMessage={afficherMessage} />}
-          {vueActive === 'terre' && <SchemaTerre projet={projet} etageId={ETAGE} onCommande={onCommande} onMessage={afficherMessage} />}
-          {vueActive === 'influences' && <Influences projet={projet} onCommande={onCommande} />}
-          {vueActive === 'dossier' && <Dossier projet={projet} onCommande={onCommande} />}
-          {vueActive === 'liste' && <ListeCircuits projet={projet} />}
-          {vueActive === 'galerie' && <Galerie projet={projet} onPoser={poserDepuisGalerie} onCommande={onCommande} onMessage={afficherMessage} />}
-          {vueActive === 'unifilaire' && <Unifilaire projet={projet} etageId={ETAGE} onCommande={onCommande} onAllerAuPlan={allerAuPlan} onMessage={afficherMessage} />}
-          {vueActive === 'plan' && <Plan
-            projet={projet}
-            etageId={ETAGE}
-            outil={outil}
-            symboleId={symboleId}
-            selection={selection}
-            onSelection={setSelection}
-            grille={grille}
-            ortho={ortho}
-            onCommande={onCommande}
-            onMessage={afficherMessage}
-            ajustement={ajustement}
-            modeRectangle={modeRectangle}
-            onModeRectangle={setModeRectangle}
-          />}
-        </main>
-
-        <aside className={panneauOuvert ? 'panneau ouvert' : 'panneau'}>
-          <button type="button" className="fermer-panneau" onClick={() => setPanneauOuvert(false)} aria-label="Fermer">
-            <Icone nom="fermer" />
-          </button>
-          <PanneauSelection projet={projet} selection={selection} onCommande={onCommande} />
-          <PanneauAPlacer projet={projet} etageId={ETAGE} onVoir={(id) => { allerAuPlan(id); setPanneauOuvert(false); }} />
-          <PanneauPieces projet={projet} etageId={ETAGE} selectionnee={selection?.type === 'piece' ? selection.id : null} onChoisir={(id) => setSelection({ type: 'piece', id })} onCommande={onCommande} />
-          <PanneauCircuits projet={projet} onCommande={onCommande} />
-          <PanneauLegende projet={projet} etageId={ETAGE} />
-          <PanneauMateriel projet={projet} />
-          <PanneauTableau projet={projet} onCommande={onCommande} />
-          <PanneauInfos projet={projet} onCommande={onCommande} />
-          <GestionAnnexes projet={projet} onCommande={onCommande} />
-        </aside>
       </div>
-
-      {message !== null && (
-        <div className="message" role="alert">
-          {message}
-        </div>
-      )}
-    </div>
+    </ContexteHistorique.Provider>
   );
 }

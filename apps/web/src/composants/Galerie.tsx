@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { nettoyerSvg, validerSymbolePerso } from '@dessin-rgie/core';
 import type { Commande, DessinPerso, Projet, Symbole, SymbolePerso } from '@dessin-rgie/core';
 import { affichage, affichageUnifilaire, bibliotheque, parCategorie } from '../symboles.ts';
+import { BoutonOutil, ColonneOutils } from './ColonneOutils.tsx';
 import { StudioSymbole } from './StudioSymbole.tsx';
 import { T } from '../textes.ts';
 import { GlypheUnifilaireVignette } from './GlypheUnifilaire.tsx';
@@ -30,6 +31,7 @@ function dessinsDe(id: string): { plan: DessinPerso; uni?: DessinPerso } | undef
 
 export function Galerie({ projet, onPoser, onCommande, onMessage }: Props) {
   const groupes = parCategorie();
+  const entree = useRef<HTMLInputElement>(null);
   const [edition, setEdition] = useState<Edition>(null);
 
   const importer = async (fichiers: FileList | null) => {
@@ -69,16 +71,16 @@ export function Galerie({ projet, onPoser, onCommande, onMessage }: Props) {
     );
   }
   return (
+    <div className="zone-unifilaire-complete uni-avec-colonne">
+    <ColonneOutils label={T.galerieOutils}>
+      <BoutonOutil icone="ajouter" texte={T.syCreerCourt} nom={T.syCreer} titre={T.syCreer} donnees={{ 'data-action': 'creer-symbole' }} onClick={() => setEdition({})} />
+      <BoutonOutil icone="ouvrir" texte={T.syImporterCourt} nom={T.syImporter} titre={T.syImporter} onClick={() => entree.current?.click()} />
+    </ColonneOutils>
+    <div className="uni-centre">
     <div className="zone-galerie">
       <div className="galerie-barre">
         <p className="aide">{T.galerieIntro}</p>
-        <button type="button" className="primaire" data-action="creer-symbole" onClick={() => setEdition({})}>
-          {T.syCreer}
-        </button>
-        <label className="bouton-fichier">
-          {T.syImporter}
-          <input type="file" accept=".json,application/json" multiple data-import-symbole onChange={(e) => { void importer(e.currentTarget.files); e.currentTarget.value = ''; }} />
-        </label>
+        <input ref={entree} hidden type="file" accept=".json,application/json" multiple data-import-symbole onChange={(e) => { void importer(e.currentTarget.files); e.currentTarget.value = ''; }} />
       </div>
       {groupes.map(([categorie, symboles]) => (
         <section key={categorie} className="galerie-groupe" aria-label={categorie}>
@@ -130,6 +132,8 @@ export function Galerie({ projet, onPoser, onCommande, onMessage }: Props) {
           </div>
         </section>
       ))}
+    </div>
+    </div>
     </div>
   );
 }

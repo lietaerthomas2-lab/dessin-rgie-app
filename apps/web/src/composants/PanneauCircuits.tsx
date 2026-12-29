@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { elementsSansCircuit, genererId, lettresCircuits, listeCircuits, nomAutomatique } from '@dessin-rgie/core';
+import { CABLE_PAR_DEFAUT, POSE_PAR_DEFAUT, prochaineLettreCircuit, elementsSansCircuit, genererId, lettresCircuits, listeCircuits, nomAutomatique } from '@dessin-rgie/core';
 import type { Commande, Projet } from '@dessin-rgie/core';
 import { couleurCircuit } from '../lib/circuits.ts';
 import { bibliotheque } from '../symboles.ts';
@@ -32,7 +32,7 @@ export function PanneauCircuits({ projet, onCommande }: Props) {
 
   const creerAuto = () => {
     const id = genererId('circ');
-    onCommande({ type: 'creerCircuit', circuit: { id, nom: 'Circuit', nomAuto: true } });
+    onCommande({ type: 'creerCircuit', circuit: { id, nom: `${T.prefixeCircuit} ${prochaineLettreCircuit(projet)}`, nomAuto: true, cable: CABLE_PAR_DEFAUT, pose: POSE_PAR_DEFAUT } });
     setOuvert(id);
   };
   const nommerTous = () => {

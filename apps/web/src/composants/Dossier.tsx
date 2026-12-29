@@ -6,6 +6,7 @@ import { couleurCircuit } from '../lib/circuits.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
 import { PageAnnexeDossier } from './Annexes.tsx';
+import { BoutonOutil, ColonneOutils } from './ColonneOutils.tsx';
 import { ChampTexte } from './Champs.tsx';
 import { cadreVue, ElevationSvg } from './ElevationSvg.tsx';
 import { decouperCircuits, PageListeCircuits } from './ListeCircuits.tsx';
@@ -522,7 +523,11 @@ export function Dossier({ projet, onCommande }: Props) {
   );
 
   return (
-    <div className="zone-unifilaire-complete" data-vue="dossier">
+    <div className="zone-unifilaire-complete uni-avec-colonne" data-vue="dossier">
+      <ColonneOutils label={T.dsOutils}>
+        <BoutonOutil icone="exporter" texte={T.dsImprimerCourt} nom={T.dsImprimer} titre={T.dsImprimer} desactive={nb === 0} donnees={{ 'data-action': 'imprimer-dossier' }} onClick={() => setImprime(true)} />
+      </ColonneOutils>
+      <div className="uni-centre">
       <div className="uni-outil ds-outil">
         <div className="ds-sections" role="group" aria-label={T.dsSections}>
           {bascule('couverture', T.dsCouverture)}
@@ -536,15 +541,13 @@ export function Dossier({ projet, onCommande }: Props) {
           {bascule('annexes', T.dsAnnexes)}
         </div>
         <ChampTexte label={T.dsObjet} valeur={projet.dossier?.objet ?? T.dsObjetDefaut} onValider={(objet) => onCommande({ type: 'modifierDossier', patch: { objet } })} />
-        <button type="button" className="primaire" data-action="imprimer-dossier" onClick={() => setImprime(true)} disabled={nb === 0}>
-          {T.dsImprimer}
-        </button>
         <span className="aide" data-nb-pages={nb}>
           {nb} {T.dsPages} — {T.dsAidePdf}
         </span>
       </div>
       <div className="zone-unifilaire" data-dossier-apercu>
         <PagesDuDossier projet={projet} />
+      </div>
       </div>
       {imprime &&
         createPortal(

@@ -56,6 +56,18 @@ export function lettresCircuits(p: Projet): Map<Id, string> {
   return res;
 }
 
+/** Câble et pose proposés à la création d'un circuit (modifiables ensuite) : VOB Eca, 3 conducteurs dont la terre, dans une paroi, dans un conduit. */
+export const CABLE_PAR_DEFAUT = 'VOB Eca 3G2,5';
+export const POSE_PAR_DEFAUT: PoseCable = { mode: 'paroi', conduit: true };
+
+/** Première lettre de circuit libre (A, B, C…) : sert à nommer un nouveau circuit « Circuit A ». */
+export function prochaineLettreCircuit(p: Projet): string {
+  const prises = new Set(lettresCircuits(p).values());
+  let i = 0;
+  while (prises.has(lettreDepuisIndex(i))) i += 1;
+  return lettreDepuisIndex(i);
+}
+
 /** Numéro de ligne de chaque élément rattaché à un circuit : celui qui est enregistré, sinon le suivant libre. */
 export function numerosPoints(p: Projet): Map<Id, number> {
   const res = new Map<Id, number>();

@@ -46,6 +46,8 @@ import { affichage, bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
 import { EscalierSvg } from './EscalierSvg.tsx';
 import { Icone } from './Icones.tsx';
+import type { NomIcone } from './Icones.tsx';
+import { MenuContextuel } from './MenuContextuel.tsx';
 import { OuvertureSvg } from './OuvertureSvg.tsx';
 import { PiecesSvg } from './PiecesSvg.tsx';
 
@@ -169,6 +171,10 @@ export function Plan(props: Props) {
   const [apercuEtiquette, setApercuEtiquette] = useState<{ id: Id; position: Point } | null>(null);
   const etiquetteRef = useRef<{ id: Id; position: Point } | null>(null);
   const [rectangle, setRectangle] = useState<{ a: Point; b: Point } | null>(null);
+  /** Menu contextuel (clic droit, appui long) : position écran, objet visé (null = fond) et point du plan */
+  const [menuPlan, setMenuPlan] = useState<{ x: number; y: number; cle: CleObjet | null; pos: Point } | null>(null);
+  const cibleDroite = useRef<{ cle: CleObjet | null; x: number; y: number; pos: Point } | null>(null);
+  const appuiLong = useRef<number | null>(null);
   /** Glisser avec le bouton gauche sur le fond trace aussi un rectangle (tablette, sans clic droit) */
   const modeRectangle = props.modeRectangle;
   const setModeRectangle = (v: boolean | ((m: boolean) => boolean)) => props.onModeRectangle(typeof v === 'function' ? v(props.modeRectangle) : v);
@@ -432,6 +438,53 @@ export function Plan(props: Props) {
     majMulti(cles);
   };
 
+  const cleDepuisCible = (cible: EventTarget | null): CleObjet | null => {
+    const c = cible instanceof Element ? cible.closest('[data-element-id], [data-ouverture-id], [data-escalier-id], [data-mur-id]') : null;
+    const el = c?.getAttribute('data-element-id') ?? null;
+    const ou = c?.getAttribute('data-ouverture-id') ?? null;
+    const es = c?.getAttribute('data-escalier-id') ?? null;
+    const mu = c?.getAttribute('data-mur-id') ?? null;
+    return el !== null ? { type: 'element', id: el } : ou !== null ? { type: 'ouverture', id: ou } : es !== null ? { type: 'escalier', id: es } : mu !== null ? { type: 'mur', id: mu } : null;
+  };
+
+  /** Ouvre le menu : l'objet visé est sélectionné (un arc de murs entier), sauf s'il fait déjà partie de la sélection multiple. */
+  const ouvrirMenuPlan = (x: number, y: number, cle: CleObjet | null, pos: Point) => {
+    if (cle !== null && !multiRef.current.some((c) => memeCle(c, cle))) {
+      const mur = cle.type === 'mur' ? projet.murs[cle.id] : undefined;
+      if (mur?.arcId !== undefined) {
+        choisirObjets(Object.values(projet.murs).filter((m) => m.arcId === mur.arcId && m.etageId === etageId).map((m): CleObjet => ({ type: 'mur', id: m.id })));
+      } else choisirObjets([cle]);
+    }
+    if (cle === null) {
+      majMulti([]);
+      onSelection(null);
+    }
+    setMenuPlan({ x, y, cle, pos });
+  };
+
+  const dupliquerSelection = () => {
+    const c = copierPlan(projet, clesSelection());
+    if (presseEstVide(c)) return;
+    const { commandes, cles } = commandesCollerPlan(c, etageId, { x: 300, y: 300 });
+    if (commandes.length === 0) return;
+    onCommande({ type: 'lot', commandes });
+    onSelection(null);
+    majMulti(cles);
+  };
+
+  const supprimerSelectionMenu = () => {
+    if (multiRef.current.length > 0) return supprimerMulti();
+    if (selection === null || selection.type === 'piece') return;
+    const id = selection.id;
+    onCommande(selection.type === 'mur' ? { type: 'supprimerMur', id } : selection.type === 'ouverture' ? { type: 'supprimerOuverture', id } : selection.type === 'escalier' ? { type: 'supprimerEscalier', id } : { type: 'supprimerElement', id });
+    onSelection(null);
+  };
+
+  const pivoterMenu = (quart: 1 | -1) => {
+    if (multiRef.current.length > 0) return pivoterMulti(quart);
+    if (selection?.type === 'element' || selection?.type === 'escalier') pivoterSelection(selection, quart);
+  };
+
   const murIdsSelection = (): Id[] => clesSelection().filter((c) => c.type === 'mur').map((c) => c.id);
 
   const redresserSelection = (axe: 'auto' | 'horizontal' | 'vertical') => {
@@ -549,6 +602,7 @@ export function Plan(props: Props) {
       return;
     }
     if (e.button === 2 && e.pointerType !== 'touch') {
+      cibleDroite.current = outil === 'selection' ? { cle: cleDepuisCible(e.target), x: e.clientX, y: e.clientY, pos: monde(s) } : null;
       geste.current = { type: 'rectangle', sx: s.x, sy: s.y, origine: monde(s), deplace: false };
       return;
     }
@@ -594,6 +648,20 @@ export function Plan(props: Props) {
         : murId !== null ? { type: 'mur', id: murId }
         : null;
 
+      // Appui long (doigt ou stylet) sur un objet : menu contextuel, sans déplacer l'objet
+      if (cle !== null && e.pointerType !== 'mouse' && !modeRectangle) {
+        const dx = e.clientX;
+        const dy = e.clientY;
+        const pid = e.pointerId;
+        appuiLong.current = window.setTimeout(() => {
+          appuiLong.current = null;
+          const g = geste.current;
+          const bouge = g !== null && 'deplace' in g && g.deplace;
+          if (!pointeurs.current.has(pid) || g === null || g.type === 'pincer' || g.type === 'pan' || bouge) return;
+          geste.current = { type: 'ignorer' };
+          ouvrirMenuPlan(dx, dy, cle, m);
+        }, 550);
+      }
       // Maj / Ctrl / ⌘ + clic : ajoute ou retire l'objet de la sélection multiple
       if (cle !== null && (e.shiftKey || e.ctrlKey || e.metaKey || modeRectangle)) {
         const base = multiRef.current.length > 0 ? multiRef.current : selection !== null ? [{ type: selection.type, id: selection.id } as CleObjet] : [];
@@ -894,6 +962,10 @@ export function Plan(props: Props) {
     const g = geste.current;
     const s = local(e);
     pointeurs.current.delete(e.pointerId);
+    if (appuiLong.current !== null) {
+      window.clearTimeout(appuiLong.current);
+      appuiLong.current = null;
+    }
     if (g === null) return;
     const restants = pointeurs.current.size;
 
@@ -921,7 +993,10 @@ export function Plan(props: Props) {
         choisirObjets(objetsDansRectangle({ a: g.origine, b: m }));
       } else if (!annule) {
         terminerMur();
+        const d = cibleDroite.current;
+        if (e.button === 2 && d !== null) ouvrirMenuPlan(d.x, d.y, d.cle, d.pos);
       }
+      cibleDroite.current = null;
       geste.current = null;
       return;
     }
@@ -1428,6 +1503,58 @@ export function Plan(props: Props) {
           <Icone nom="ok" /> {T.terminerMur}
         </button>
       )}
+      {menuPlan !== null && (() => {
+        const fermer = () => setMenuPlan(null);
+        const cles = clesSelection();
+        const apres = (f: () => void) => () => {
+          f();
+          fermer();
+        };
+        const aMurs = cles.some((c) => c.type === 'mur');
+        const murDroit = cles.some((c) => c.type === 'mur' && projet.murs[c.id]?.arcId === undefined);
+        const pivotable = multi.length > 0 || selection?.type === 'element' || selection?.type === 'escalier';
+        const cleUnique = cles.length === 1 ? cles[0] : undefined;
+        const titre =
+          cles.length === 0
+            ? T.menuPlanFond
+            : cles.length > 1
+              ? `${cles.length} ${T.menuPlanObjets}`
+              : cleUnique?.type === 'element'
+                ? (bibliotheque.get(projet.elements[cleUnique.id]?.symboleId ?? '')?.nom ?? T.menuPlanSymbole)
+                : cleUnique?.type === 'mur'
+                  ? T.menuPlanMur
+                  : cleUnique?.type === 'ouverture'
+                    ? T.menuPlanOuverture
+                    : T.menuPlanEscalier;
+        const action = (cle: string, icone: NomIcone, texte: string, f: () => void, desactive = false) => (
+          <button key={cle} type="button" className="menu-action" data-action={cle} disabled={desactive} onClick={apres(f)}>
+            <Icone nom={icone} /> {texte}
+          </button>
+        );
+        return (
+          <MenuContextuel x={menuPlan.x} y={menuPlan.y} titre={titre} onFermer={fermer}>
+            <div className="menu-actions" data-zone="menu-plan">
+              {cles.length === 0 ? (
+                <>
+                  {action('menu-coller', 'coller', T.menuPlanColler, () => { pointeurMonde.current = menuPlan.pos; collerSelection(); }, presseEstVide(presseRef.current))}
+                  {action('menu-tout', 'multiple', T.menuPlanToutSelectionner, () => choisirObjets(objetsDansRectangle({ a: { x: -1e9, y: -1e9 }, b: { x: 1e9, y: 1e9 } })))}
+                </>
+              ) : (
+                <>
+                  {action('menu-copier', 'copier', T.menuPlanCopier, copierSelection)}
+                  {action('menu-dupliquer', 'plus', T.menuPlanDupliquer, dupliquerSelection)}
+                  {pivotable && action('menu-pivoter-g', 'pivoter', T.pivoterGauche, () => pivoterMenu(-1))}
+                  {pivotable && action('menu-pivoter-d', 'pivoter', T.pivoterDroite, () => pivoterMenu(1))}
+                  {aMurs && murDroit && action('menu-horizontal', 'horizontal', T.murHorizontal, () => redresserSelection('horizontal'))}
+                  {aMurs && murDroit && action('menu-vertical', 'vertical', T.murVertical, () => redresserSelection('vertical'))}
+                  {aMurs && murDroit && action('menu-redresser', 'ok', T.redresserTout, () => redresserSelection('auto'))}
+                  {action('menu-supprimer', 'supprimer', T.supprimer, supprimerSelectionMenu)}
+                </>
+              )}
+            </div>
+          </MenuContextuel>
+        );
+      })()}
     </div>
   );
 }
