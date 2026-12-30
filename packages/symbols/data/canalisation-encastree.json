@@ -23,5 +23,23 @@
     "ref": "",
     "designation": "Canalisation encastrée dans une paroi"
   },
-  "source": "RGIE livre 1, tableau 2.23"
+  "source": "RGIE livre 1, tableau 2.23",
+  "unifilaire": {
+    "svg": "canalisation-encastree.svg",
+    "role": "charge",
+    "noeuds": [
+      {
+        "id": "e1",
+        "x": 0,
+        "y": 0,
+        "genre": "entree"
+      },
+      {
+        "id": "s1",
+        "x": 40,
+        "y": 0,
+        "genre": "sortie"
+      }
+    ]
+  }
 }

@@ -20,14 +20,14 @@
       "y": 0
     }
   ],
-  "unifilaire": {
-    "svg": "commutateur-double-allumage.svg",
-    "role": "commande"
-  },
   "description": "Établit ou interrompt séparément deux circuits d’un seul endroit.",
   "article": {
     "ref": "",
     "designation": "Commutateur (double allumage)"
   },
-  "source": "RGIE livre 1, tableau 2.23"
+  "source": "RGIE livre 1, tableau 2.23",
+  "unifilaire": {
+    "svg": "commutateur-double-allumage.svg",
+    "role": "commande"
+  }
 }

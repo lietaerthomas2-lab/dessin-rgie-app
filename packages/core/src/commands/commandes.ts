@@ -13,6 +13,7 @@ import type {
   Elevation,
   Etage,
   ParametresDossier,
+  OrganisationSymboles,
   Canevas,
   Circuit,
   Differentiel,
@@ -48,6 +49,8 @@ export type Commande =
   | { type: 'modifierElevation'; id: Id; patch: { nom?: string; murId?: Id; cote?: 1 | -1; dansDossier?: boolean } }
   | { type: 'supprimerElevation'; id: Id }
   | { type: 'modifierDossier'; patch: Partial<ParametresDossier> }
+  /** Ordre et catégories des symboles de la palette ; null = ordre d'origine */
+  | { type: 'organiserSymboles'; organisation: OrganisationSymboles | null }
   | { type: 'ajouterAnnexe'; annexe: Annexe }
   | { type: 'supprimerAnnexe'; id: Id }
   | { type: 'modifierAnnexe'; id: Id; patch: Partial<Pick<Annexe, 'nom' | 'pleinePage'>> }
@@ -787,6 +790,16 @@ export function appliquer(p: Projet, c: Commande): Projet {
       exiger(piece !== undefined, `Pièce inconnue : ${c.id}`);
       const { etiquette: _ancienne, ...reste } = piece;
       return { ...p, pieces: { ...p.pieces, [c.id]: c.position === null ? reste : { ...reste, etiquette: { x: Math.round(c.position.x), y: Math.round(c.position.y) } } } };
+    }
+    case 'organiserSymboles': {
+      const { organisationSymboles: _ancienne, ...reste } = p;
+      if (c.organisation === null) return reste;
+      const o = c.organisation;
+      const listeValide = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+      exiger(o.ordreCategories === undefined || listeValide(o.ordreCategories), 'Ordre des catégories invalide');
+      exiger(o.ordreSymboles === undefined || Object.values(o.ordreSymboles).every(listeValide), 'Ordre des symboles invalide');
+      exiger(o.categorieDe === undefined || Object.values(o.categorieDe).every((x) => typeof x === 'string' && x.trim() !== ''), 'Catégorie invalide');
+      return { ...reste, organisationSymboles: o };
     }
     case 'modifierDossier':
       return { ...p, dossier: { ...(p.dossier ?? {}), ...c.patch } };

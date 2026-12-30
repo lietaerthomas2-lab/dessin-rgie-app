@@ -1,6 +1,6 @@
 {
   "id": "prise-generale",
-  "nom": "Prise de courant (symbole général)",
+  "nom": "Prise de courant sans terre et sans protection enfant",
   "categorie": "prises",
   "svg": "prise-generale.svg",
   "tailleMm": {
@@ -20,14 +20,14 @@
       "y": 0
     }
   ],
-  "unifilaire": {
-    "svg": "prise-generale.svg",
-    "role": "charge"
-  },
   "description": "Socle de prise de courant, symbole général.",
   "article": {
     "ref": "",
     "designation": "Prise de courant (symbole général)"
   },
-  "source": "RGIE livre 1, tableau 2.23"
+  "source": "RGIE livre 1, tableau 2.23",
+  "unifilaire": {
+    "svg": "prise-generale.svg",
+    "role": "charge"
+  }
 }

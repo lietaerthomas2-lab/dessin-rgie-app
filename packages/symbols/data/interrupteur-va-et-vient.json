@@ -20,13 +20,13 @@
       "y": 0
     }
   ],
-  "unifilaire": {
-    "svg": "interrupteur-va-et-vient.svg",
-    "role": "commande"
-  },
   "description": "Commande d'un point lumineux depuis deux endroits.",
   "article": {
     "ref": "",
     "designation": "Interrupteur va-et-vient"
+  },
+  "unifilaire": {
+    "svg": "interrupteur-va-et-vient.svg",
+    "role": "commande"
   }
 }

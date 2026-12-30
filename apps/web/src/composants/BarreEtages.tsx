@@ -1,6 +1,7 @@
 import { commandeAjouterEtage, commandesCopierStructure, commandesSupprimerEtage } from '@dessin-rgie/core';
 import type { Commande, Id, Projet } from '@dessin-rgie/core';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useTelephone } from '../lib/useTelephone.ts';
 import { ImportDxf } from './ImportDxf.tsx';
 import { ImportPhoto } from './ImportPhoto.tsx';
 import { T } from '../textes.ts';
@@ -10,19 +11,6 @@ interface Props {
   etageId: Id;
   onChoisir: (id: Id) => void;
   onCommande: (c: Commande) => void;
-}
-
-/** Vrai sur téléphone : les étages, la création et les imports passent alors dans des menus déroulants. */
-function useTelephone(): boolean {
-  const requete = '(max-width: 700px)';
-  const [petit, setPetit] = useState(() => typeof window !== 'undefined' && window.matchMedia(requete).matches);
-  useEffect(() => {
-    const m = window.matchMedia(requete);
-    const maj = () => setPetit(m.matches);
-    m.addEventListener('change', maj);
-    return () => m.removeEventListener('change', maj);
-  }, []);
-  return petit;
 }
 
 /** Sélecteur d'étage + gestion (ajout, sous-sol, nom, ordre, copie de la structure, suppression). */
@@ -39,9 +27,17 @@ export function BarreEtages({ projet, etageId, onChoisir, onCommande }: Props) {
     onChoisir(id);
   };
   const courant = projet.etages[etageId];
+  /** Un seul menu déroulant ouvert à la fois. */
+  const seulOuvert = (e: { currentTarget: HTMLDetailsElement }) => {
+    const ce = e.currentTarget;
+    if (!ce.open) return;
+    ce.parentElement?.querySelectorAll('details').forEach((d) => {
+      if (d !== ce) d.removeAttribute('open');
+    });
+  };
   const GestionEtage = () => (
-      <details data-zone="etage-gerer">
-        <summary>{T.etageGerer}</summary>
+      <details data-zone="etage-gerer" onToggle={seulOuvert}>
+        <summary>{T.etageGerer} ▾</summary>
         <div className="menu-etage">
           {courant !== undefined && (
             <label className="champ champ-texte">
@@ -95,8 +91,8 @@ export function BarreEtages({ projet, etageId, onChoisir, onCommande }: Props) {
   if (telephone) {
     return (
       <div className="barre-etages barre-etages-tel" role="group" aria-label={T.etages} data-zone="etages">
-        <details className="menu-deroulant" data-zone="etage-liste">
-          <summary>{T.etage} : {courant?.nom ?? ''} ▾</summary>
+        <details className="menu-deroulant" data-zone="etage-liste" onToggle={seulOuvert}>
+          <summary>{courant?.nom ?? T.etage} ▾</summary>
           <div className="menu-etage">
             {etages.map((e) => (
               <button key={e.id} type="button" className="etage-btn" data-etage={e.id} aria-pressed={e.id === etageId} onClick={(ev) => { onChoisir(e.id); fermerMenu(ev); }}>
@@ -111,7 +107,7 @@ export function BarreEtages({ projet, etageId, onChoisir, onCommande }: Props) {
             </button>
           </div>
         </details>
-        <details className="menu-deroulant" data-zone="menu-importer">
+        <details className="menu-deroulant" data-zone="menu-importer" onToggle={seulOuvert}>
           <summary>{T.importer} ▾</summary>
           <div className="menu-etage">
             <button type="button" className="etage-btn" data-action="dxf-ouvrir" onClick={(ev) => { setImportDxf(true); fermerMenu(ev); }}>

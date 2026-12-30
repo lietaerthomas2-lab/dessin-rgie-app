@@ -1,0 +1,31 @@
+{
+  "id": "point-lumineux-murale-avec-interrupteur",
+  "nom": "Point lumineux murale avec interrupteur",
+  "categorie": "éclairage",
+  "svg": "point-lumineux-murale-avec-interrupteur.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "faceMur": "bas",
+  "article": {
+    "ref": "",
+    "designation": "Point lumineux murale avec interrupteur"
+  },
+  "unifilaire": {
+    "svg": "point-lumineux-murale-avec-interrupteur.svg",
+    "role": "charge"
+  }
+}

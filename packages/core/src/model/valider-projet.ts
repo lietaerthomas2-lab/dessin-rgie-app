@@ -124,6 +124,16 @@ export function validerProjet(brut: unknown): ResultatProjet {
     if (i.pieceId !== undefined && !(i.pieceId in p.pieces)) erreurs.push(`Influences ${id} : pièce inconnue`);
     for (const e of i.ecarts) if (codeInfluence(e.code)?.valeurs.includes(e.valeur) !== true) erreurs.push(`Influences ${id} : écart ${String(e.code)} invalide`);
   }
+  if (p.organisationSymboles !== undefined) {
+    const o = p.organisationSymboles as unknown;
+    const liste = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+    if (!estObjet(o)) erreurs.push('Organisation des symboles invalide');
+    else {
+      if (o['ordreCategories'] !== undefined && !liste(o['ordreCategories'])) erreurs.push('Organisation des symboles : ordre des catégories invalide');
+      if (o['ordreSymboles'] !== undefined && (!estObjet(o['ordreSymboles']) || !Object.values(o['ordreSymboles']).every(liste))) erreurs.push('Organisation des symboles : ordre des symboles invalide');
+      if (o['categorieDe'] !== undefined && (!estObjet(o['categorieDe']) || !Object.values(o['categorieDe']).every((x) => typeof x === 'string' && x.trim() !== ''))) erreurs.push('Organisation des symboles : catégorie invalide');
+    }
+  }
   if (p.annexes !== undefined) {
     if (!Array.isArray(p.annexes)) erreurs.push('Annexes invalides');
     else {

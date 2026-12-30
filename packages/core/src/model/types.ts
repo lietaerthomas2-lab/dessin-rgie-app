@@ -45,6 +45,16 @@ export interface Elevation {
   passes?: PasseCable[];
 }
 
+/** Organisation de la palette de symboles choisie par l'utilisateur (propre au projet). */
+export interface OrganisationSymboles {
+  /** Catégories dans l'ordre voulu (les autres suivent, par ordre alphabétique) */
+  ordreCategories?: string[];
+  /** Symboles de chaque catégorie dans l'ordre voulu (les autres suivent) */
+  ordreSymboles?: Record<string, string[]>;
+  /** Catégorie imposée à un symbole, clé = id du symbole */
+  categorieDe?: Record<string, string>;
+}
+
 /** Contenu du dossier PDF (tout est inclus par défaut). */
 export interface ParametresDossier {
   couverture: boolean;
@@ -414,6 +424,8 @@ export interface Projet {
   /** Vues en élévation ; absent tant qu'aucune n'est créée */
   elevations?: Record<Id, Elevation>;
   dossier?: Partial<ParametresDossier>;
+  /** Ordre et catégories des symboles dans la palette ; absent = ordre d'origine */
+  organisationSymboles?: OrganisationSymboles;
   /** Annexes du dossier PDF, dans l'ordre */
   annexes?: Annexe[];
   /** Schéma libre ; absent tant qu'on n'a rien posé */

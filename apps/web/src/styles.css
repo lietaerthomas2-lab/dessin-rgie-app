@@ -854,10 +854,46 @@ button { font: inherit; color: inherit; }
 
 /* Téléphone : étages, création et import dans des menus déroulants */
 .barre-etages-tel { flex-wrap: nowrap; gap: 4px; padding: 6px 8px; }
-.barre-etages-tel .menu-deroulant > summary, .barre-etages-tel > details > summary { padding: 6px 8px; font-size: 13px; }
-.barre-etages-tel .menu-deroulant { min-width: 0; }
-.barre-etages-tel .menu-deroulant > summary { overflow: hidden; text-overflow: ellipsis; max-width: 42vw; }
-.barre-etages-tel .menu-deroulant { position: relative; }
-.barre-etages-tel .menu-deroulant > summary { list-style: none; cursor: pointer; padding: 8px 12px; border: 1px solid #c9d1d9; border-radius: 8px; background: #fff; white-space: nowrap; min-height: 40px; display: flex; align-items: center; }
-.barre-etages-tel .menu-etage { width: min(260px, 80vw); }
+.barre-etages-tel > details { flex: 1 1 0; min-width: 0; position: static; }
+.barre-etages-tel > details > summary { list-style: none; cursor: pointer; padding: 6px 8px; border: 1px solid #c9d1d9; border-radius: 8px; background: #fff; white-space: nowrap; min-height: 40px; font-size: 13px; display: flex; align-items: center; justify-content: center; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+.barre-etages-tel > details[open] > summary { border-color: var(--accent); }
+.barre-etages-tel .menu-etage { position: fixed; top: auto; left: 8px; right: 8px; width: auto; max-height: 60vh; overflow-y: auto; box-sizing: border-box; }
 .barre-etages-tel .menu-etage .etage-btn { text-align: left; border-radius: 8px; min-height: 40px; }
+
+/* Fieldsets repliables du schéma de terre (aspect identique à un fieldset) */
+.terre-repli { border: 1px solid #9aa4b0; border-radius: 4px; padding: 6px 10px 8px; margin: 0 0 8px; }
+.terre-repli > summary { cursor: pointer; font-size: 1rem; list-style: none; padding: 2px 0; }
+.terre-repli > summary::-webkit-details-marker { display: none; }
+.terre-repli:not([open]) > summary::after, .terre-repli[open] > summary::after { content: ' ▾'; }
+
+/* Aperçus de pages zoomables (dossier PDF, liste des circuits) */
+.zone-unifilaire[data-dossier-apercu] { align-items: flex-start; }
+
+/* Menu dépliant des outils (Élévations sur téléphone) */
+.outils-repliables { flex: none; border-bottom: 1px solid var(--bord); background: var(--surface); }
+.outils-repliables > summary { list-style: none; cursor: pointer; padding: 10px 12px; font-weight: 600; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; }
+.outils-repliables > .colonne-outils { flex-wrap: wrap; border-top: 1px solid var(--bord); overflow-x: visible; position: static; width: auto; }
+
+/* Téléphone : plus compact */
+@media (max-width: 700px) {
+  .uni-aide-barre, .terre-aide-barre, .uni-mode .aide, .barre-etages .aide { display: none; }
+  .uni-mode { padding: 4px 8px; gap: 6px; }
+  .uni-mode button, .colonne-outils .outil-bouton span, .barre-etages-tel summary { white-space: nowrap; text-indent: 0; }
+  .uni-mode button { padding: 6px 10px; text-align: center; }
+  .elevations { flex-direction: column; }
+  .elevations > .ev-colonne-outils, .outils-repliables > .ev-colonne-outils { position: static; flex: none; width: auto; flex-direction: row; flex-wrap: wrap; }
+  .schema-terre-vue .terre-corps { flex-direction: column-reverse; }
+}
+@media (max-width: 1100px) { .colonne-outils .outil-zoom { flex-direction: row; align-items: center; flex: none; } .colonne-outils .outil-zoom .outil-bouton { min-width: 44px; } }
+@media (max-width: 700px) { .ds-outil .aide { display: none; } }
+
+/* Organisation de la palette (ordre et catégories enregistrés dans le projet) */
+.palette-organiser { display: flex; gap: 6px; padding: 4px 0; }
+.palette-organiser button { flex: 1; min-height: 36px; border: 1px solid var(--bord); border-radius: 8px; background: #fff; cursor: pointer; }
+.palette-organiser button[aria-pressed="true"] { background: var(--accent-doux, #e3eeff); border-color: var(--accent); }
+.palette-deplacer { margin-left: auto; display: inline-flex; gap: 4px; }
+.palette-deplacer button, .palette-reglage button { min-width: 32px; min-height: 32px; border: 1px solid var(--bord); border-radius: 6px; background: #fff; cursor: pointer; }
+.palette-deplacer button:disabled, .palette-reglage button:disabled { opacity: .35; cursor: default; }
+.palette-famille > summary { display: flex; align-items: center; gap: 6px; }
+.palette-reglage { display: flex; gap: 4px; align-items: center; padding: 2px 0 6px; }
+.palette-reglage select { flex: 1; min-width: 0; min-height: 32px; font: inherit; font-size: 12px; border: 1px solid var(--bord); border-radius: 6px; }

@@ -340,7 +340,7 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
 
   return (
     <div className="elevations" data-vue="elevations">
-      <ColonneOutils label={T.evOutils} className="ev-colonne-outils">
+      <ColonneOutils label={T.evOutils} className="ev-colonne-outils" repliable>
         <BoutonOutil icone="ajuster" texte={T.evGenererCourt} nom={T.evGenerer} titre={T.evGenerer} donnees={{ 'data-action': 'generer-elevations' }} onClick={generer} />
         <SeparateurOutils />
         <BoutonOutil icone="multiple" texte={T.outilMultiple} nom={T.selectionMultiple} titre={T.selectionMultipleAide} actif={modeRect} desactive={vue === null} donnees={{ 'data-action': 'ev-multi' }} onClick={() => { setModeRect((m) => !m); setOutilCable(false); setTrace([]); setAjout(''); viderMulti(); }} />

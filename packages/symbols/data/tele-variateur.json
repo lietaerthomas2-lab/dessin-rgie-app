@@ -1,0 +1,45 @@
+{
+  "id": "tele-variateur",
+  "nom": "Télé-variateur",
+  "categorie": "commandes",
+  "svg": "tele-variateur.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "faceMur": "bas",
+  "article": {
+    "ref": "",
+    "designation": "Télé-variateur"
+  },
+  "unifilaire": {
+    "svg": "tele-variateur.svg",
+    "role": "charge",
+    "noeuds": [
+      {
+        "id": "e1",
+        "x": 0,
+        "y": 0,
+        "genre": "entree"
+      },
+      {
+        "id": "s1",
+        "x": 20,
+        "y": 0,
+        "genre": "sortie"
+      }
+    ]
+  }
+}

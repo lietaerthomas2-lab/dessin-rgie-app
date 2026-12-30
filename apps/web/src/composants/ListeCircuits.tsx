@@ -1,9 +1,11 @@
+import type { CSSProperties } from 'react';
+import { BoutonsZoomPage, useZoomPage } from './ZoomPage.tsx';
 import { construireCartouche, listeCircuitsDetaillee, TABLEAU_PAR_DEFAUT } from '@dessin-rgie/core';
 import type { Projet } from '@dessin-rgie/core';
 import { enregistrerFichier, nomDeFichier } from '../lib/fichier.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
-import { BoutonOutil, ColonneOutils } from './ColonneOutils.tsx';
+import { BoutonOutil, ColonneOutils, SeparateurOutils } from './ColonneOutils.tsx';
 import { PageA4 } from './PageA4.tsx';
 
 const LIGNES_PAR_PAGE = 20;
@@ -88,13 +90,16 @@ export function ListeCircuits({ projet, onMessage }: { projet: Projet; onMessage
     const d = await enregistrerFichier(nom, new Blob([listeCircuitsCsv(projet)], { type: 'text/csv;charset=utf-8' }));
     if (d === 'dossier') onMessage?.(T.syncExportDossier);
   };
+  const zoomPage = useZoomPage();
   return (
     <div className="zone-unifilaire-complete uni-avec-colonne">
       <ColonneOutils label={T.listeOutils}>
+        <SeparateurOutils />
+        <BoutonsZoomPage z={zoomPage} prefixe="liste" />
         <BoutonOutil icone="exporter" texte={T.listeCsvCourt} nom={T.listeCsv} titre={T.listeCsvAide} donnees={{ 'data-action': 'liste-csv' }} onClick={() => void exporter()} />
       </ColonneOutils>
       <div className="uni-centre">
-        <div className="zone-unifilaire" data-vue="liste-circuits">
+        <div className="zone-unifilaire" data-vue="liste-circuits" style={{ '--zoom': zoomPage.zoom } as CSSProperties}>
           {pages.map((page, n) => (
             <PageListeCircuits key={n} projet={projet} page={page} numero={n + 1} total={pages.length} />
           ))}

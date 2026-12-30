@@ -30,7 +30,7 @@ function dessinsDe(id: string): { plan: DessinPerso; uni?: DessinPerso } | undef
 }
 
 export function Galerie({ projet, onPoser, onCommande, onMessage }: Props) {
-  const groupes = parCategorie();
+  const groupes = parCategorie(projet.organisationSymboles);
   const entree = useRef<HTMLInputElement>(null);
   const [edition, setEdition] = useState<Edition>(null);
 

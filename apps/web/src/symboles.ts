@@ -1,6 +1,6 @@
 // Bibliothèque de symboles chargée depuis packages/symbols (générée au build).
 import { construireBibliotheque, nettoyerSvg, validerSymbole } from '@dessin-rgie/core';
-import type { Bibliotheque, Projet, Symbole } from '@dessin-rgie/core';
+import type { Bibliotheque, OrganisationSymboles, Projet, Symbole } from '@dessin-rgie/core';
 import { SYMBOLES_BRUTS } from './generated/symboles.ts';
 
 export interface SymboleAffichable {
@@ -47,10 +47,25 @@ export function affichage(id: string): SymboleAffichable | undefined {
 }
 
 /** Symboles groupés par catégorie, dans l'ordre alphabétique. */
-export function parCategorie(): [string, Symbole[]][] {
+export function parCategorie(org?: OrganisationSymboles): [string, Symbole[]][] {
   const m = new Map<string, Symbole[]>();
-  for (const s of symboles) m.set(s.categorie, [...(m.get(s.categorie) ?? []), s]);
-  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr'));
+  for (const s of symboles) {
+    const cat = org?.categorieDe?.[s.id] ?? s.categorie;
+    m.set(cat, [...(m.get(cat) ?? []), s]);
+  }
+  for (const [cat, l] of m) {
+    const ordre = org?.ordreSymboles?.[cat];
+    if (ordre === undefined) continue;
+    const rang = (s: Symbole) => {
+      const i = ordre.indexOf(s.id);
+      return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+    };
+    m.set(cat, [...l].sort((a, b) => rang(a) - rang(b)));
+  }
+  const alpha = [...m.keys()].sort((a, b) => a.localeCompare(b, 'fr'));
+  const voulues = (org?.ordreCategories ?? []).filter((c) => m.has(c));
+  const noms = [...voulues, ...alpha.filter((c) => !voulues.includes(c))];
+  return noms.map((c) => [c, m.get(c) as Symbole[]]);
 }
 
 /** Dessin du symbole sur le schéma unifilaire (absent pour les symboles qui n'y figurent pas). */

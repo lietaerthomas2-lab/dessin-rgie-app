@@ -518,7 +518,7 @@ export function App() {
           </nav>
           )}
 
-          {vueActive === 'plan' && outil === 'symbole' && <Palette symboleId={symboleId} onChoisir={choisirSymbole} />}
+          {vueActive === 'plan' && outil === 'symbole' && <Palette symboleId={symboleId} onChoisir={choisirSymbole} projet={projet} onCommande={onCommande} />}
           <main className="centre">
             {(vueActive === 'plan' || vueActive === 'unifilaire' || vueActive === 'canevas' || vueActive === 'elevations' || vueActive === 'terre') && (
               <BarreEtages projet={projet} etageId={ETAGE} onChoisir={choisirEtage} onCommande={onCommande} />

@@ -1,3 +1,4 @@
+import { useTelephone } from '../lib/useTelephone.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as PointerReact } from 'react';
 import {
@@ -52,6 +53,7 @@ interface VueTerre {
 const metres = (mm: number) => `${(Math.round(mm / 100) / 10).toLocaleString('fr-BE')} m`;
 
 export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
+  const telephone = useTelephone();
   const [outil, setOutil] = useState<Outil>('selection');
   const [selLiaison, setSelLiaison] = useState<Id | null>(null);
   const [selElement, setSelElement] = useState<Id | null>(null);
@@ -654,8 +656,8 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
               </button>
             </fieldset>
           )}
-          <fieldset data-zone="terre-liste">
-            <legend>{T.terreConducteurs}</legend>
+          <details className="terre-repli" data-zone="terre-liste" open={!telephone}>
+            <summary>{T.terreConducteurs}</summary>
             {liaisons.length === 0 ? (
               <p className="aide">{T.terreAucunConducteur}</p>
             ) : (
@@ -673,9 +675,9 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
             <p className="aide">
               {elementsEtage.length} {T.terreSymboles}
             </p>
-          </fieldset>
-          <fieldset data-zone="terre-verifications">
-            <legend>{T.terreVerifications}</legend>
+          </details>
+          <details className="terre-repli" data-zone="terre-verifications" open={!telephone}>
+            <summary>{T.terreVerifications}</summary>
             {analyse.avertissements.length === 0 ? (
               <p className="aide" data-terre-ok>
                 {T.terreToutEstRelie}
@@ -687,7 +689,7 @@ export function SchemaTerre({ projet, etageId, onCommande, onMessage }: Props) {
                 ))}
               </ul>
             )}
-          </fieldset>
+          </details>
         </aside>
       </div>
     </div>

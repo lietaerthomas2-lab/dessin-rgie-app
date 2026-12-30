@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { BoutonsZoomPage, useZoomPage } from './ZoomPage.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { calculerElevation, CODES_INFLUENCE, construireCartouche, ECHELLES, elementsTerre, LIBELLE_GROUPE_INFLUENCE, lignesInfluences, texteNormal, valeurEcart, genererMateriel, LIBELLE_TYPE_LIAISON, liaisonsTerre, listeTableaux, PAGE_A4, TABLEAU_PAR_DEFAUT } from '@dessin-rgie/core';
@@ -6,7 +8,7 @@ import { couleurCircuit } from '../lib/circuits.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
 import { PageAnnexeDossier } from './Annexes.tsx';
-import { BoutonOutil, ColonneOutils } from './ColonneOutils.tsx';
+import { BoutonOutil, ColonneOutils, SeparateurOutils } from './ColonneOutils.tsx';
 import { ChampTexte } from './Champs.tsx';
 import { cadreVue, ElevationSvg } from './ElevationSvg.tsx';
 import { decouperCircuits, PageListeCircuits } from './ListeCircuits.tsx';
@@ -515,6 +517,7 @@ export function Dossier({ projet, onCommande }: Props) {
     };
   }, [imprime]);
 
+  const zoomPage = useZoomPage();
   const bascule = (cle: keyof typeof DEFAUTS, label: string) => (
     <label className="ligne" key={cle}>
       <input type="checkbox" checked={o[cle]} data-section={cle} onChange={(e) => onCommande({ type: 'modifierDossier', patch: { [cle]: e.currentTarget.checked } })} />
@@ -525,6 +528,8 @@ export function Dossier({ projet, onCommande }: Props) {
   return (
     <div className="zone-unifilaire-complete uni-avec-colonne" data-vue="dossier">
       <ColonneOutils label={T.dsOutils}>
+        <SeparateurOutils />
+        <BoutonsZoomPage z={zoomPage} prefixe="dossier" />
         <BoutonOutil icone="exporter" texte={T.dsImprimerCourt} nom={T.dsImprimer} titre={T.dsImprimer} desactive={nb === 0} donnees={{ 'data-action': 'imprimer-dossier' }} onClick={() => setImprime(true)} />
       </ColonneOutils>
       <div className="uni-centre">
@@ -545,7 +550,7 @@ export function Dossier({ projet, onCommande }: Props) {
           {nb} {T.dsPages} — {T.dsAidePdf}
         </span>
       </div>
-      <div className="zone-unifilaire" data-dossier-apercu>
+      <div className="zone-unifilaire" data-dossier-apercu style={{ '--zoom': zoomPage.zoom } as CSSProperties}>
         <PagesDuDossier projet={projet} />
       </div>
       </div>

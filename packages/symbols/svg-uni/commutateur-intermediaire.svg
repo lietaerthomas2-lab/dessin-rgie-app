@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 40 36" width="40" height="36">
-  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M0 0 H11.76 M16.24 0 H40"/>
-    <g transform="translate(-2 -16) scale(0.16)" stroke-width="10"><circle cx="100" cy="100" r="14"/><line x1="90" y1="90" x2="58" y2="28"/><line x1="58" y1="28" x2="38" y2="20"/><line x1="110" y1="90" x2="142" y2="28"/><line x1="142" y1="28" x2="162" y2="20"/><line x1="90" y1="110" x2="58" y2="172"/><line x1="58" y1="172" x2="38" y2="180"/><line x1="110" y1="110" x2="142" y2="172"/><line x1="142" y1="172" x2="162" y2="180"/></g>
-  </g>
-</svg>
+<svg width="40" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 40 36"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0 H11.76 M16.24 0 H40"/><circle cx="14" cy="0" r="2.24"/><line x1="12.4" y1="-1.6" x2="7.28" y2="-11.52"/><line x1="7.28" y1="-11.52" x2="4" y2="-10"/><line x1="15.6" y1="-1.6" x2="20.72" y2="-11.52"/><line x1="20.72" y1="-11.52" x2="24" y2="-10"/><line x1="12.4" y1="1.6" x2="7.28" y2="11.52"/><line x1="7.28" y1="11.52" x2="4" y2="10"/><line x1="15.6" y1="1.6" x2="20.72" y2="11.52"/><line x1="20.72" y1="11.52" x2="24" y2="10"/></g></svg>

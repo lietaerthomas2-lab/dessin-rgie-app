@@ -1,0 +1,31 @@
+{
+  "id": "prise-quadruple-2p-t",
+  "nom": "Prise quadruple 2p+T",
+  "categorie": "prises",
+  "svg": "prise-quadruple-2p-t.svg",
+  "tailleMm": {
+    "w": 200,
+    "h": 200
+  },
+  "ancre": {
+    "x": 100,
+    "y": 100
+  },
+  "hauteurDefautCm": 30,
+  "pointsAccroche": [
+    {
+      "id": "centre",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "faceMur": "bas",
+  "article": {
+    "ref": "",
+    "designation": "Prise quadruple 2p+T"
+  },
+  "unifilaire": {
+    "svg": "prise-quadruple-2p-t.svg",
+    "role": "charge"
+  }
+}
