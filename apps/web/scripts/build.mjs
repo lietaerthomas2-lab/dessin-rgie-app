@@ -24,7 +24,8 @@ mkdirSync(dist, { recursive: true });
 cpSync(join(racineApp, 'public'), dist, { recursive: true });
 // Le service worker change de nom de cache à chaque build, pour que les mises à jour arrivent.
 const sw = join(dist, 'sw.js');
-writeFileSync(sw, readFileSync(sw, 'utf8').replace('__BUILD__', String(Date.now())));
+const BUILD = String(Date.now());
+writeFileSync(sw, readFileSync(sw, 'utf8').replaceAll('__BUILD__', BUILD));
 
 // Lecteur de PDF pour les annexes (pdf.js) : bundle à part, chargé à la demande, avec son worker et ses polices.
 try {
@@ -69,6 +70,7 @@ const contexte = await esbuild.context({
   define: {
     'process.env.NODE_ENV': JSON.stringify(prod ? 'production' : 'development'),
     __PROD__: JSON.stringify(prod),
+    __BUILD__: JSON.stringify(BUILD),
   },
   logLevel: 'info',
 });

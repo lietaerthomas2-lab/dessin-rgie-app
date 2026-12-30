@@ -36,6 +36,7 @@ import { dispatch, getHistorique, redo, remplacerProjet, undo, useHistorique } f
 import { T } from './textes.ts';
 import { avecTouche, TOUCHE_GRILLE, TOUCHE_ORTHO, TOUCHE_OUTIL } from './lib/raccourcis.ts';
 import { BarreChantier } from './composants/BarreChantier.tsx';
+import { EVENEMENT_NOUVELLE_VERSION } from './lib/miseAJour.ts';
 import { useEcranAllume } from './lib/ecranAllume.ts';
 import { AideRaccourcis } from './composants/AideRaccourcis.tsx';
 
@@ -67,6 +68,12 @@ export function App() {
     }
   };
   useEcranAllume(chantier);
+  const [nouvelleVersion, setNouvelleVersion] = useState(false);
+  useEffect(() => {
+    const f = () => setNouvelleVersion(true);
+    window.addEventListener(EVENEMENT_NOUVELLE_VERSION, f);
+    return () => window.removeEventListener(EVENEMENT_NOUVELLE_VERSION, f);
+  }, []);
   const [outil, setOutil] = useState<Outil>('mur');
   useEffect(() => {
     if (outil !== 'selection') setModeRectangle(false);
@@ -662,6 +669,17 @@ export function App() {
           onMessage={afficherMessage}
           onQuitter={() => setChantier(false)}
         />
+      )}
+      {nouvelleVersion && (
+        <div className="bandeau-mise-a-jour" role="status" data-zone="nouvelle-version">
+          {T.nouvelleVersion}
+          <button type="button" data-action="recharger" onClick={() => window.location.reload()}>
+            {T.recharger}
+          </button>
+          <button type="button" aria-label={T.fermer} onClick={() => setNouvelleVersion(false)}>
+            ✕
+          </button>
+        </div>
       )}
       {aideOuverte && <AideRaccourcis onFermer={() => setAideOuverte(false)} />}
     </ContexteHistorique.Provider>

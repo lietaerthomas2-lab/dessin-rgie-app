@@ -1,3 +1,4 @@
+import { surveillerMiseAJour } from './lib/miseAJour.ts';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import './styles.css';
@@ -29,7 +30,5 @@ new MutationObserver((mutations) => {
 
 // Hors ligne : le service worker n'est actif que dans la version de production.
 if (__PROD__ && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => undefined);
-  });
+  window.addEventListener('load', surveillerMiseAJour);
 }

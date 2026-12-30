@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { GROUPES_RACCOURCIS } from '../lib/raccourcis.ts';
+import { dateDuBuild, forcerMiseAJour } from '../lib/miseAJour.ts';
 import { T } from '../textes.ts';
 
 /** Fenêtre qui liste tous les raccourcis clavier (touche « ? »). */
@@ -35,6 +36,16 @@ export function AideRaccourcis({ onFermer }: { onFermer: () => void }) {
             </dl>
           </section>
         ))}
+        <section data-zone="version">
+          <h3>{T.version}</h3>
+          <p>
+            {T.versionBuild} : <strong data-zone="version-build">{dateDuBuild()}</strong>
+          </p>
+          <button type="button" data-action="forcer-mise-a-jour" onClick={() => void forcerMiseAJour()}>
+            {T.forcerMiseAJour}
+          </button>
+          <p className="aide">{T.forcerMiseAJourAide}</p>
+        </section>
       </div>
     </div>
   );
