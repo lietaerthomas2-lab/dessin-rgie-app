@@ -17,14 +17,24 @@ export function MenuContextuel({ x, y, titre, onFermer, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
 
-  // Reste entièrement visible dans la fenêtre.
+  // Reste entièrement visible dans la fenêtre, y compris quand son contenu grandit (liste dépliée…).
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return;
     const marge = 8;
-    const left = Math.max(marge, Math.min(x, window.innerWidth - el.offsetWidth - marge));
-    const top = Math.max(marge, Math.min(y, window.innerHeight - el.offsetHeight - marge));
-    setPos({ left, top });
+    const recadrer = () => {
+      const left = Math.max(marge, Math.min(x, window.innerWidth - el.offsetWidth - marge));
+      const top = Math.max(marge, Math.min(y, window.innerHeight - el.offsetHeight - marge));
+      setPos((p) => (p.left === left && p.top === top ? p : { left, top }));
+    };
+    recadrer();
+    const obs = new ResizeObserver(recadrer);
+    obs.observe(el);
+    window.addEventListener('resize', recadrer);
+    return () => {
+      obs.disconnect();
+      window.removeEventListener('resize', recadrer);
+    };
   }, [x, y]);
 
   useEffect(() => {

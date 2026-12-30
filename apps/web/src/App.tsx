@@ -34,6 +34,8 @@ import { charger, sauvegarder } from './lib/stockage.ts';
 import { listeSymboles } from './symboles.ts';
 import { dispatch, getHistorique, redo, remplacerProjet, undo, useHistorique } from './store.ts';
 import { T } from './textes.ts';
+import { avecTouche, TOUCHE_GRILLE, TOUCHE_ORTHO, TOUCHE_OUTIL } from './lib/raccourcis.ts';
+import { AideRaccourcis } from './composants/AideRaccourcis.tsx';
 
 type Statut = 'ok' | 'enregistrement' | 'erreur';
 
@@ -46,6 +48,7 @@ export function App() {
 
   const [vueActive, setVueActive] = useState<'plan' | 'unifilaire' | 'canevas' | 'liste' | 'galerie' | 'elevations' | 'terre' | 'influences' | 'dossier'>('plan');
   const [modeRectangle, setModeRectangle] = useState(false);
+  const [aideOuverte, setAideOuverte] = useState(false);
   const [outil, setOutil] = useState<Outil>('mur');
   useEffect(() => {
     if (outil !== 'selection') setModeRectangle(false);
@@ -235,6 +238,41 @@ export function App() {
     return () => window.removeEventListener('keydown', f);
   }, []);
 
+  // ---- raccourcis d'outils du plan (une lettre) et aide « ? » ----
+  const vueRef = useRef(vueActive);
+  vueRef.current = vueActive;
+  useEffect(() => {
+    const f = (ev: KeyboardEvent) => {
+      const t = ev.target;
+      if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.key === '?') {
+        ev.preventDefault();
+        setAideOuverte((o) => !o);
+        return;
+      }
+      if (vueRef.current !== 'plan' || ev.key.length !== 1) return;
+      const touche = ev.key.toUpperCase();
+      // R (pivoter) est géré par le plan lui-même
+      const outilVise = (Object.keys(TOUCHE_OUTIL) as Outil[]).find((o) => TOUCHE_OUTIL[o] === touche);
+      if (outilVise !== undefined) {
+        ev.preventDefault();
+        if (outilVise === 'symbole') {
+          setOutil('symbole');
+          setSymboleId((s) => s ?? listeSymboles[0]?.id ?? null);
+        } else setOutil(outilVise);
+      } else if (touche === TOUCHE_GRILLE) {
+        ev.preventDefault();
+        setGrille((g) => !g);
+      } else if (touche === TOUCHE_ORTHO) {
+        ev.preventDefault();
+        setOrtho((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+
   const nouveau = () => {
     if (!window.confirm(T.confirmerNouveau)) return;
     remplacerProjet(creerProjetVide({ titre: T.projetParDefaut }));
@@ -310,6 +348,9 @@ export function App() {
               {historique.futur.length > 0 && <i className="entete-badge">{compteur(historique.futur.length)}</i>}
             </button>
             <span className="separateur" />
+            <button type="button" data-action="aide-raccourcis" onClick={() => setAideOuverte(true)} aria-label={T.raccourcis} title={`${T.raccourcis} (?)`}>
+              <span aria-hidden="true">?</span>
+            </button>
             <button type="button" onClick={nouveau} aria-label={T.nouveau} title={T.nouveau}>
               <Icone nom="nouveau" />
               <span className="libelle">{T.nouveau}</span>
@@ -454,7 +495,7 @@ export function App() {
             <BoutonsHistorique />
           </div>
             <div className="outil-groupe" role="group" aria-label={T.outilSelection}>
-              <button type="button" aria-pressed={outil === 'selection'} onClick={() => setOutil('selection')}>
+              <button type="button" aria-pressed={outil === 'selection'} title={avecTouche(T.outilSelection, TOUCHE_OUTIL.selection)} aria-keyshortcuts={TOUCHE_OUTIL.selection} onClick={() => setOutil('selection')}>
                 <Icone nom="selection" />
                 <span>{T.outilSelection}</span>
               </button>
@@ -463,37 +504,39 @@ export function App() {
                 <span>{T.outilMultiple}</span>
               </button>
             </div>
-            <button type="button" aria-pressed={outil === 'mur'} onClick={() => setOutil('mur')}>
+            <button type="button" aria-pressed={outil === 'mur'} title={avecTouche(T.outilMur, TOUCHE_OUTIL.mur)} aria-keyshortcuts={TOUCHE_OUTIL.mur} onClick={() => setOutil('mur')}>
               <Icone nom="mur" />
               <span>{T.outilMur}</span>
             </button>
-            <button type="button" aria-pressed={outil === 'arc'} onClick={() => setOutil('arc')}>
+            <button type="button" aria-pressed={outil === 'arc'} title={avecTouche(T.outilArc, TOUCHE_OUTIL.arc)} aria-keyshortcuts={TOUCHE_OUTIL.arc} onClick={() => setOutil('arc')}>
               <Icone nom="arc" />
               <span>{T.outilArc}</span>
             </button>
-            <button type="button" aria-pressed={outil === 'porte'} onClick={() => setOutil('porte')}>
+            <button type="button" aria-pressed={outil === 'porte'} title={avecTouche(T.outilPorte, TOUCHE_OUTIL.porte)} aria-keyshortcuts={TOUCHE_OUTIL.porte} onClick={() => setOutil('porte')}>
               <Icone nom="porte" />
               <span>{T.outilPorte}</span>
             </button>
-            <button type="button" aria-pressed={outil === 'fenetre'} onClick={() => setOutil('fenetre')}>
+            <button type="button" aria-pressed={outil === 'fenetre'} title={avecTouche(T.outilFenetre, TOUCHE_OUTIL.fenetre)} aria-keyshortcuts={TOUCHE_OUTIL.fenetre} onClick={() => setOutil('fenetre')}>
               <Icone nom="fenetre" />
               <span>{T.outilFenetre}</span>
             </button>
-            <button type="button" aria-pressed={outil === 'baie'} onClick={() => setOutil('baie')}>
+            <button type="button" aria-pressed={outil === 'baie'} title={avecTouche(T.outilBaie, TOUCHE_OUTIL.baie)} aria-keyshortcuts={TOUCHE_OUTIL.baie} onClick={() => setOutil('baie')}>
               <Icone nom="baie" />
               <span>{T.outilBaie}</span>
             </button>
-            <button type="button" aria-pressed={outil === 'escalier'} onClick={() => setOutil('escalier')}>
+            <button type="button" aria-pressed={outil === 'escalier'} title={avecTouche(T.outilEscalier, TOUCHE_OUTIL.escalier)} aria-keyshortcuts={TOUCHE_OUTIL.escalier} onClick={() => setOutil('escalier')}>
               <Icone nom="escalier" />
               <span>{T.outilEscalier}</span>
             </button>
-            <button type="button" aria-pressed={outil === 'colimacon'} onClick={() => setOutil('colimacon')}>
+            <button type="button" aria-pressed={outil === 'colimacon'} title={avecTouche(T.outilColimacon, TOUCHE_OUTIL.colimacon)} aria-keyshortcuts={TOUCHE_OUTIL.colimacon} onClick={() => setOutil('colimacon')}>
               <Icone nom="colimacon" />
               <span>{T.outilColimacon}</span>
             </button>
             <button
               type="button"
               aria-pressed={outil === 'symbole'}
+              title={avecTouche(T.outilSymbole, TOUCHE_OUTIL.symbole)}
+              aria-keyshortcuts={TOUCHE_OUTIL.symbole}
               onClick={() => {
                 setOutil('symbole');
                 if (symboleId === null && listeSymboles[0] !== undefined) setSymboleId(listeSymboles[0].id);
@@ -502,16 +545,16 @@ export function App() {
               <Icone nom="symbole" />
               <span>{T.outilSymbole}</span>
             </button>
-            <button type="button" aria-pressed={outil === 'lier'} onClick={() => setOutil('lier')}>
+            <button type="button" aria-pressed={outil === 'lier'} title={avecTouche(T.outilLier, TOUCHE_OUTIL.lier)} aria-keyshortcuts={TOUCHE_OUTIL.lier} onClick={() => setOutil('lier')}>
               <Icone nom="lien" />
               <span>{T.outilLier}</span>
             </button>
             <span className="separateur" />
-            <button type="button" aria-pressed={grille} onClick={() => setGrille((g) => !g)}>
+            <button type="button" aria-pressed={grille} title={avecTouche(T.grille, TOUCHE_GRILLE)} aria-keyshortcuts={TOUCHE_GRILLE} onClick={() => setGrille((g) => !g)}>
               <Icone nom="grille" />
               <span>{T.grille}</span>
             </button>
-            <button type="button" aria-pressed={ortho} onClick={() => setOrtho((o) => !o)}>
+            <button type="button" aria-pressed={ortho} title={avecTouche(T.ortho, TOUCHE_ORTHO)} aria-keyshortcuts={TOUCHE_ORTHO} onClick={() => setOrtho((o) => !o)}>
               <Icone nom="ortho" />
               <span>{T.ortho}</span>
             </button>
@@ -581,6 +624,7 @@ export function App() {
           </div>
         )}
       </div>
+      {aideOuverte && <AideRaccourcis onFermer={() => setAideOuverte(false)} />}
     </ContexteHistorique.Provider>
   );
 }

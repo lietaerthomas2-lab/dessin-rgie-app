@@ -55,6 +55,20 @@ export interface OrganisationSymboles {
   categorieDe?: Record<string, string>;
 }
 
+/** Pièce type enregistrée dans le projet : murs, portes/fenêtres et symboles, positions relatives au coin haut-gauche des murs. */
+export interface ModelePieceSauve {
+  cle: string;
+  nom: string;
+  /** Clé du modèle fourni que celui-ci remplace (permet de rétablir l'original) */
+  remplace?: string;
+  largeurMm: number;
+  profondeurMm: number;
+  murs: { a: Point; b: Point; epaisseurMm: number }[];
+  /** `mur` = indice dans `murs` */
+  ouvertures: (Omit<Ouverture, 'id' | 'etageId' | 'murId'> & { mur: number })[];
+  elements: { symboleId: string; position: Point; rotationDeg: number; hauteurCm: number; mur?: number }[];
+}
+
 /** Contenu du dossier PDF (tout est inclus par défaut). */
 export interface ParametresDossier {
   couverture: boolean;
@@ -212,11 +226,14 @@ export interface Tableau {
   /** Ex. « TGBT » */
   nom: string;
   disjoncteurGeneral?: Disjoncteur;
-  /** Câble entre le disjoncteur général et le compteur, ex. « VOB E ca 2x10 » */
+  /** Câble avant le compteur, ex. « VOB E ca 2x10 » */
   cableAmont?: string;
-  /** Câble entre le compteur et le tableau, ex. « XVB E ca 4x10 » */
+  /** Câble après le compteur (après le disjoncteur général), ex. « XVB E ca 4x10 » */
   cableCompteur?: string;
-  /** Différentiel général (300 mA), juste après le compteur : il alimente la barre du tableau */
+  /** Pose du câble avant compteur (souterrain par défaut) et du câble après compteur (sur une paroi par défaut) */
+  poseCableAmont?: PoseCable;
+  poseCableCompteur?: PoseCable;
+  /** Différentiel général (300 mA), après le câble qui suit le compteur : il alimente la barre du tableau */
   differentielGeneral?: Differentiel;
   differentiels: Differentiel[];
 }
@@ -408,6 +425,10 @@ export interface InfosProjet {
   tableau?: Tableau;
   /** Numéro de révision du dossier (affiché « version » dans le cartouche) */
   revision: number;
+  /** Date du dossier, AAAA-MM-JJ (début du nom automatique) */
+  dateDossier?: string;
+  /** true : le titre a été saisi à la main ; sinon il se compose seul (« date client - rue n° ») */
+  titreManuel?: boolean;
 }
 
 export interface Projet {
@@ -426,6 +447,8 @@ export interface Projet {
   dossier?: Partial<ParametresDossier>;
   /** Ordre et catégories des symboles dans la palette ; absent = ordre d'origine */
   organisationSymboles?: OrganisationSymboles;
+  /** Pièces types personnelles du projet */
+  modelesPieces?: ModelePieceSauve[];
   /** Annexes du dossier PDF, dans l'ordre */
   annexes?: Annexe[];
   /** Schéma libre ; absent tant qu'on n'a rien posé */
@@ -439,6 +462,12 @@ export interface Projet {
   piecesSansInfluence?: Id[];
 }
 
+/** Date locale du jour, AAAA-MM-JJ. */
+export function dateDuJour(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export function creerProjetVide(infos?: Partial<InfosProjet>): Projet {
   return {
     schemaVersion: 1,
@@ -449,6 +478,7 @@ export function creerProjetVide(infos?: Partial<InfosProjet>): Projet {
       controleur: { nom: '' },
       installation: { numeroCompteur: '', amperageA: 0, tension: 'mono_230' },
       revision: 1,
+      dateDossier: dateDuJour(),
       ...infos,
     },
     etages: { rdc: { id: 'rdc', nom: 'Rez-de-chaussée' } },

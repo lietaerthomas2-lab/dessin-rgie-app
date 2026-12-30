@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { lancer, clic } from './aide.mjs';
+const { url, navigateur, page, erreurs } = await lancer();
+await page.goto(url); await page.waitForSelector('svg.plan');
+await page.evaluate(() => indexedDB.deleteDatabase('dessin-rgie')); await page.reload(); await page.waitForSelector('svg.plan');
+await page.waitForTimeout(300);
+const outil = (nom) => page.locator('.outils').getByRole('button', { name: nom, exact: true }).click();
+const sel = '[data-bloc="Sélection"]';
+for (const [x, y] of [[1000, 1000], [6000, 1000], [6000, 5000], [1000, 5000], [1000, 1000]]) await clic(page, x, y);
+await page.keyboard.press('Escape');
+await outil('Symbole');
+await page.getByRole('option', { name: /double allumage/ }).click(); await clic(page, 5200, 1100);
+await page.getByRole('option', { name: /Point lumineux plafond/ }).click(); await clic(page, 2500, 3000); await clic(page, 4500, 3000);
+await page.getByRole('option', { name: /double allumage/ }).click(); await clic(page, 5200, 2000);
+await page.getByRole('option', { name: /Point lumineux plafond/ }).click(); await clic(page, 2500, 4200); await clic(page, 4500, 4200);
+await outil('Sélection');
+await page.locator('.ajout-circuit input').fill('Éclairage');
+await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+// affecte les trois symboles au circuit
+for (const [x, y] of [[5200, 1100], [2500, 3000], [4500, 3000], [5200, 2000], [2500, 4200], [4500, 4200]]) {
+  await clic(page, x, y);
+  await page.locator(`${sel} select`).selectOption({ label: 'Éclairage' });
+}
+await outil('Lier');
+await clic(page, 5200, 1100); await clic(page, 2500, 3000); await page.waitForTimeout(200);
+await clic(page, 5200, 1100); await clic(page, 4500, 3000); await page.waitForTimeout(200);
+await clic(page, 5200, 2000); await clic(page, 2500, 4200); await page.waitForTimeout(200);
+await clic(page, 5200, 2000); await clic(page, 4500, 4200); await page.waitForTimeout(200);
+await page.getByRole('tab', { name: /unifilaire/i }).click();
+await page.waitForSelector('svg.page-a4 .uni-symbole');
+await page.waitForTimeout(300);
+await page.screenshot({ path: '/tmp/fourche.png' });
+assert.equal(await page.locator('svg.page-a4 [data-zone="fourche"]').count(), 2, 'deux fourches dessinées');
+const ys = await page.locator('svg.page-a4 .uni-symbole[data-symbole-id="point-lumineux-plafond"] .glyphe-uni').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().y));
+assert.equal(ys.length, 4);
+ys.sort((a, b) => a - b);
+const ecarts = ys.slice(1).map((v, i) => v - ys[i]);
+assert.ok(Math.min(...ecarts) > 8, 'aucune lampe ne chevauche une autre : ' + ecarts);
+console.log('  ✓ 1. double allumage : barre verticale et deux lampes empilées');
+await page.screenshot({ path: '/tmp/fourche.png' });
+assert.equal(erreurs.filter((e) => !/accounts\.google|ERR_|403|favicon/.test(e)).length, 0, erreurs.join('\n'));
+await navigateur.close();

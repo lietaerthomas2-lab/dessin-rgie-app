@@ -118,7 +118,7 @@ export function Elevations({ projet, etageId, onCommande, onMessage }: Props) {
     setCurseur(null);
   };
 
-  const symboles = useMemo(() => parCategorie().flatMap(([, s]) => s).filter((s) => s.faceMur !== undefined), [projet.symbolesPerso]);
+  const symboles = useMemo(() => parCategorie(projet.organisationSymboles).flatMap(([, s]) => s).filter((s) => s.faceMur !== undefined), [projet.symbolesPerso, projet.organisationSymboles]);
   const etage = projet.etages[etageId];
 
   const generer = () => {

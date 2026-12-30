@@ -34,7 +34,7 @@ ok('outil « Prise de terre » : un clic pose le piquet');
 
 // barrette contre le mur du haut
 await page.locator('[data-outil-terre="barrette"]').click();
-const murHaut = await page.locator('svg.terre-svg .mur').first().boundingBox();
+const murHaut = await page.locator('svg.terre-svg .mur-poly').first().boundingBox();
 await cliquerSvg(murHaut.x + murHaut.width * 0.7, murHaut.y + murHaut.height / 2 + 10);
 assert.equal(await page.locator('svg.terre-svg g[data-element-id]').count(), 2);
 ok('outil « Barrette de terre » : posée contre le mur');

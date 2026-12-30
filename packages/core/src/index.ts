@@ -1,6 +1,8 @@
 export * from './model/types.ts';
 export * from './model/symbole.ts';
 export * from './model/ids.ts';
+export * from './model/modeles-pieces.ts';
+export * from './model/titre-dossier.ts';
 export * from './model/valider-projet.ts';
 export * from './commands/commandes.ts';
 export * from './commands/historique.ts';
@@ -30,3 +32,4 @@ export * from './derive/terre.ts';
 export * from './derive/influences.ts';
 export * from './geometry/arc.ts';
 export * from './geometry/presse-papier-plan.ts';
+export * from './derive/verifications.ts';

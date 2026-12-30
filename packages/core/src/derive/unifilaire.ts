@@ -85,6 +85,20 @@ export function numerosPoints(p: Projet): Map<Id, number> {
     res.set(el.id, n);
     max.set(el.circuitId, n);
   }
+  // Numéros compacts : les lignes d'un circuit sont toujours 1, 2, 3… sans trou, dans l'ordre
+  const parCircuit = new Map<Id, Set<number>>();
+  for (const [id, n] of res) {
+    const c = p.elements[id]?.circuitId;
+    if (c === undefined) continue;
+    parCircuit.set(c, (parCircuit.get(c) ?? new Set<number>()).add(n));
+  }
+  const rangs = new Map<Id, Map<number, number>>();
+  for (const [c, nums] of parCircuit) rangs.set(c, new Map([...nums].sort((a, b) => a - b).map((n, i) => [n, i + 1] as const)));
+  for (const [id, n] of res) {
+    const c = p.elements[id]?.circuitId;
+    const r = c === undefined ? undefined : rangs.get(c)?.get(n);
+    if (r !== undefined) res.set(id, r);
+  }
   return res;
 }
 
@@ -127,7 +141,17 @@ export function texteDifferentiel(d: Differentiel): { type: string; coupure: str
 /** Différentiel général posé par défaut juste après le compteur */
 export const DIFFERENTIEL_GENERAL_PAR_DEFAUT: Differentiel = { id: 'diff-general', type: 'A', sensibiliteMa: 300, calibreA: 40, poles: 2, pouvoirCoupureA: 3000 };
 
-export const TABLEAU_PAR_DEFAUT: Tableau = { nom: 'TGBT', differentielGeneral: DIFFERENTIEL_GENERAL_PAR_DEFAUT, differentiels: [] };
+/** Arrivée préremplie : câble enterré avant le compteur, disjoncteur général, câble sur une paroi, différentiel général 300 mA. */
+export const TABLEAU_PAR_DEFAUT: Tableau = {
+  nom: 'TGBT',
+  disjoncteurGeneral: { poles: 2, courbe: 'C', calibreA: 40, pouvoirCoupureA: 10000 },
+  cableAmont: 'EXVB 4X16',
+  poseCableAmont: { mode: 'souterrain' },
+  cableCompteur: 'XVB 4X10',
+  poseCableCompteur: { mode: 'sur-paroi' },
+  differentielGeneral: DIFFERENTIEL_GENERAL_PAR_DEFAUT,
+  differentiels: [],
+};
 
 /** Tous les différentiels du tableau, le général compris (celui-ci n'est pas une barre de circuits) */
 export function differentielsAvecGeneral(t: Tableau): Differentiel[] {
@@ -395,6 +419,8 @@ export interface ElementArrivee {
   textes: string[];
   /** Pouvoir de coupure, encadré sous le disjoncteur / différentiel */
   coupure?: string;
+  /** Pose d'un câble (symbole sur le trait) */
+  pose?: PoseCable;
 }
 
 /** Un différentiel (ou « pas de différentiel ») et sa barre, sur une page. */
@@ -462,9 +488,9 @@ const ESPACE_DROITE = 22;
 /** Une arrivée dessinée dans le schéma libre sans différentiel reçoit le différentiel général, juste après le compteur. */
 function avecDifferentielGeneral(chaine: ItemChaine[] | undefined, t: Tableau): ItemChaine[] | undefined {
   if (chaine === undefined || t.differentielGeneral === undefined || chaine.some((i) => i.kind === 'differentiel')) return chaine;
-  const i = chaine.findIndex((x) => x.kind === 'compteur');
-  if (i < 0) return chaine;
-  return [...chaine.slice(0, i + 1), { kind: 'differentiel', differentiel: t.differentielGeneral }, ...chaine.slice(i + 1)];
+  if (!chaine.some((x) => x.kind === 'compteur')) return chaine;
+  // le différentiel général vient en dernier, après le câble qui suit le compteur
+  return [...chaine, { kind: 'differentiel', differentiel: t.differentielGeneral }];
 }
 
 export function disposerArrivee(t: Tableau, xDepart: number, chaine?: ItemChaine[]): { elements: ElementArrivee[]; xFin: number } {
@@ -484,28 +510,104 @@ export function disposerArrivee(t: Tableau, xDepart: number, chaine?: ItemChaine
         const td = texteDifferentiel(it.differentiel);
         ajouter({ kind: 'differentiel', largeur: Math.max(60, largeurTexte(td.type), largeurTexte(td.calibre)), textes: [td.type, td.calibre], coupure: td.coupure });
       } else if (it.kind === 'compteur') ajouter({ kind: 'compteur', largeur: 72, textes: [it.texte] });
-      else ajouter({ kind: 'cable', largeur: largeurTexte(it.texte), textes: [it.texte] });
+      else ajouter({ kind: 'cable', largeur: Math.max(60, largeurTexte(it.texte)), textes: [it.texte], ...(it.pose !== undefined && { pose: it.pose }) });
     }
     return { elements: els, xFin: x };
   }
+  // Ordre de l'arrivée : câble avant compteur, disjoncteur général, compteur, câble après compteur, différentiel général (300 mA)
+  if (t.cableAmont !== undefined && t.cableAmont !== '') ajouter({ kind: 'cable', largeur: Math.max(60, largeurTexte(t.cableAmont)), textes: [t.cableAmont], ...(t.poseCableAmont !== undefined && { pose: t.poseCableAmont }) });
   if (t.disjoncteurGeneral !== undefined) {
     const txt = texteDisjoncteur(t.disjoncteurGeneral);
     ajouter({ kind: 'disjoncteur', largeur: Math.max(60, largeurTexte(txt)), textes: [txt], coupure: String(t.disjoncteurGeneral.pouvoirCoupureA) });
   }
-  if (t.cableAmont !== undefined && t.cableAmont !== '') ajouter({ kind: 'cable', largeur: largeurTexte(t.cableAmont), textes: [t.cableAmont] });
   ajouter({ kind: 'compteur', largeur: 72, textes: ['kWh'] });
+  if (t.cableCompteur !== undefined && t.cableCompteur !== '') ajouter({ kind: 'cable', largeur: Math.max(60, largeurTexte(t.cableCompteur)), textes: [t.cableCompteur], ...(t.poseCableCompteur !== undefined && { pose: t.poseCableCompteur }) });
   if (t.differentielGeneral !== undefined) {
     const td = texteDifferentiel(t.differentielGeneral);
     ajouter({ kind: 'differentiel', largeur: Math.max(60, largeurTexte(td.type), largeurTexte(td.calibre)), textes: [td.type, td.calibre], coupure: td.coupure });
   }
-  if (t.cableCompteur !== undefined && t.cableCompteur !== '') ajouter({ kind: 'cable', largeur: largeurTexte(t.cableCompteur), textes: [t.cableCompteur] });
   return { elements: els, xFin: x };
+}
+
+/** Symbole dont la commande bifurque vers plusieurs charges (double allumage). */
+export const SYMBOLE_FOURCHE = 'commutateur-double-allumage';
+/** Espace réservé à la barre verticale de la fourche */
+export const LARGEUR_FOURCHE = 20;
+
+/**
+ * Une ligne « à fourche » : un double allumage suivi d'au moins deux lampes. Le schéma montre alors la commande,
+ * puis une barre verticale d'où partent les lampes, l'une au-dessus de l'autre. Renvoie l'indice de la première
+ * charge (les charges sont empilées dans une même colonne), ou -1 si la ligne n'a pas de fourche.
+ */
+export function indexFourche(l: LigneUni): number {
+  if (!l.symboles.some((s) => s.symboleId === SYMBOLE_FOURCHE)) return -1;
+  const charges = l.symboles.filter((s) => s.role === 'charge' && !s.sansDessin);
+  if (charges.reduce((n, s) => n + s.quantite, 0) < 2) return -1;
+  return l.symboles.findIndex((s) => s.role === 'charge' && !s.sansDessin);
+}
+
+/** Positions x des symboles d'une ligne ; une fourche empile ses charges dans une seule colonne. */
+export function positionsLigne(l: LigneUni, x0: number, largeurSymbole: (id: string) => number): { xs: number[]; fin: number } {
+  const f = indexFourche(l);
+  const largeur = (s: SymboleLigne) => (s.sansDessin ? LARGEUR_SANS_DESSIN : largeurSymbole(s.symboleId));
+  let cx = x0;
+  const xs: number[] = [];
+  let xColonne = 0;
+  let largeurColonne = 0;
+  l.symboles.forEach((s, j) => {
+    if (f >= 0 && s.role === 'charge' && !s.sansDessin) {
+      if (j === f) {
+        cx += LARGEUR_FOURCHE;
+        xColonne = cx;
+      }
+      xs.push(xColonne);
+      largeurColonne = Math.max(largeurColonne, largeur(s));
+      return;
+    }
+    xs.push(cx);
+    cx += largeur(s);
+  });
+  return { xs, fin: Math.max(cx, f >= 0 ? xColonne + largeurColonne : cx) };
+}
+
+/** Nombre de branches (lampes) d'une ligne à fourche ; 0 sans fourche. */
+export function nbBranchesFourche(l: LigneUni): number {
+  return indexFourche(l) < 0 ? 0 : l.symboles.filter((s) => s.role === 'charge' && !s.sansDessin).reduce((n, s) => n + s.quantite, 0);
+}
+
+/** Demi-écart entre l'axe d'une ligne à fourche et sa lampe la plus proche (la fourche s'ouvre d'autant). */
+export function ecartFourche(pas: number): number {
+  return Math.max(9, Math.min(14, pas * 0.4));
+}
+
+/** Demi-hauteur occupée par une ligne autour de son axe. */
+function demiHauteurLigne(l: LigneUni, pas: number): number {
+  const k = nbBranchesFourche(l);
+  return k >= 2 ? ecartFourche(pas) * (k - 1) + 10 : Math.min(15, pas / 2);
+}
+
+/**
+ * Hauteurs des lignes d'un circuit, comptées depuis la première (0, puis valeurs croissantes) : l'écart normal est `pas`,
+ * élargi autour d'une fourche (double allumage) pour que ses lampes ne chevauchent pas celles de la ligne voisine.
+ */
+export function decalagesLignes(lignes: readonly LigneUni[], pas: number): number[] {
+  const res: number[] = [];
+  let y = 0;
+  lignes.forEach((l, k) => {
+    if (k > 0) {
+      const prec = lignes[k - 1] as LigneUni;
+      const fourche = nbBranchesFourche(l) >= 2 || nbBranchesFourche(prec) >= 2;
+      y += fourche ? Math.max(pas, demiHauteurLigne(prec, pas) + demiHauteurLigne(l, pas) + 8) : pas;
+    }
+    res.push(y);
+  });
+  return res;
 }
 
 function largeurBranche(b: BrancheUnifilaire, largeurSymbole: (id: string) => number): number {
   let maxContenu = 0;
   for (const l of b.lignes) {
-    const w = l.symboles.reduce((n, s) => n + (s.sansDessin ? LARGEUR_SANS_DESSIN : largeurSymbole(s.symboleId)), 0);
+    const w = positionsLigne(l, 0, largeurSymbole).fin;
     maxContenu = Math.max(maxContenu, w);
   }
   return Math.max(LARGEUR_MIN_BRANCHE, ESPACE_GAUCHE + maxContenu + ESPACE_DROITE);
@@ -526,7 +628,12 @@ export function disposerUnifilaire(u: Unifilaire, params: ParametresMiseEnPage):
   const profondeur = (g: GroupeUnifilaire): number => (g.enfants.length === 0 ? 0 : 1 + Math.max(...g.enfants.map(profondeur)));
   const etages = Math.max(0, ...u.groupes.map(profondeur));
   const disponible = PAGE_A4.yBarre - PAGE_A4.hautSocle - PAGE_A4.margeHaut - reserve - etages * DEC_ENFANT;
-  const pasLigne = maxLignes <= 1 ? PAGE_A4.pasLigneMax : Math.min(PAGE_A4.pasLigneMax, disponible / (maxLignes - 1));
+  let pasLigne = maxLignes <= 1 ? PAGE_A4.pasLigneMax : Math.min(PAGE_A4.pasLigneMax, disponible / (maxLignes - 1));
+  // les fourches (double allumage) prennent plus de place : on resserre le pas pour que tout tienne sur la page
+  if (u.branches.some((b) => b.lignes.some((l) => nbBranchesFourche(l) >= 2))) {
+    const hauteur = (pas: number) => Math.max(0, ...u.branches.map((b) => decalagesLignes(b.lignes, pas).at(-1) ?? 0));
+    while (pasLigne > 14 && hauteur(pasLigne) > disponible) pasLigne -= 1;
+  }
 
   const arriveeDisposee = disposerArrivee(u.tableau, 70, u.chaine);
   const pages: PageUnifilaire[] = [];
@@ -582,15 +689,9 @@ export function disposerUnifilaire(u: Unifilaire, params: ParametresMiseEnPage):
   };
   const poserBranche = (b: BrancheUnifilaire, w: number, gd: GroupeDispose, base: number) => {
     const x = curseur + ESPACE_GAUCHE;
-    const yLignes = b.lignes.map((_, k) => base - PAGE_A4.hautSocle - k * pasLigne);
-    const xSymboles = b.lignes.map((l) => {
-      let cx = x;
-      return l.symboles.map((s) => {
-        const debut = cx;
-        cx += s.sansDessin ? LARGEUR_SANS_DESSIN : params.largeurSymbole(s.symboleId);
-        return debut;
-      });
-    });
+    const decalages = decalagesLignes(b.lignes, pasLigne);
+    const yLignes = b.lignes.map((_, k) => base - PAGE_A4.hautSocle - (decalages[k] ?? 0));
+    const xSymboles = b.lignes.map((l) => positionsLigne(l, x, params.largeurSymbole).xs);
     page.branches.push({ ...b, x, xMin: curseur, xMax: curseur + w, yLignes, xSymboles, base });
     gd.circuitIds.push(b.circuitId);
     curseur += w;

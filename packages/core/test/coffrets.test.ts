@@ -138,7 +138,7 @@ test('tête de coffret dans le schéma libre : dessinée par « Disposer », rel
   ]);
   const cv = genererCanevas(p, bib);
   const noeuds = Object.values(cv.noeuds);
-  assert.equal(noeuds.filter((n) => n.type === 'disjoncteur' && n.circuitId === undefined).length, 1);
+  assert.equal(noeuds.filter((n) => n.type === 'disjoncteur' && n.circuitId === undefined).length, 2); // général du tableau principal + tête du coffret
   assert.equal(noeuds.filter((n) => n.type === 'differentiel' && n.differentielId === 'dt').length, 1);
   const q = appliquer(p, { type: 'remplacerCanevas', canevas: cv });
   assert.equal(q.circuits.cf?.tableauId, 'st1');

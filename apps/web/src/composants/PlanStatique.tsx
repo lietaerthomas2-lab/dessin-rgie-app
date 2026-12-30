@@ -1,4 +1,4 @@
-import { etiquettesElements } from '@dessin-rgie/core';
+import { contourMur, etiquettesElements } from '@dessin-rgie/core';
 import type { Id, Projet } from '@dessin-rgie/core';
 import { couleurCircuit } from '../lib/circuits.ts';
 import { EscalierSvg } from './EscalierSvg.tsx';
@@ -39,7 +39,7 @@ export function PlanStatique({ projet, etageId, k, murSurligne, surMur, avecEtiq
         <EscalierSvg key={e.id} escalier={e} />
       ))}
       {murs.map((m) => (
-        <line key={m.id} x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} className="mur" strokeWidth={Math.max(m.epaisseurMm, 1.2 / k)} />
+        <polygon key={m.id} points={contourMur(murs, m, (x) => Math.max(x.epaisseurMm, 1.2 / k)).map((q) => `${q.x},${q.y}`).join(' ')} className="mur-poly" />
       ))}
       {ouvertures.map((o) => {
         const m = projet.murs[o.murId];

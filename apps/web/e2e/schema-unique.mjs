@@ -38,7 +38,7 @@ await mode('Éditeur libre');
 await page.waitForSelector('svg.canevas-svg');
 await page.waitForTimeout(200);
 const disj = () => page.locator('svg.canevas-svg text').filter({ hasText: /^Q\d+$/ }).count();
-assert.equal(await disj(), 1);
+assert.equal(await disj(), 2);
 ok('première ouverture de l\'éditeur : le circuit A est déjà dessiné');
 
 // retour au plan : deuxième circuit + deuxième prise, sans jamais « Disposer »
@@ -53,7 +53,7 @@ await page.locator(`${sel} select`).selectOption({ label: 'Cuisine' });
 await onglet('Schéma unifilaire');
 await mode('Éditeur libre');
 await page.waitForSelector('svg.canevas-svg');
-assert.equal(await disj(), 2);
+assert.equal(await disj(), 3);
 ok('le deuxième circuit et sa prise apparaissent dans l\'éditeur sans « Disposer automatiquement »');
 
 // la page A4 montre le même schéma
@@ -68,7 +68,7 @@ await annuler.click(); await annuler.click();
 await page.waitForTimeout(150);
 await mode('Éditeur libre');
 await page.waitForSelector('svg.canevas-svg');
-assert.equal(await disj(), 1);
+assert.equal(await disj(), 2);
 ok('deux « Annuler » retirent le circuit Cuisine et son dessin, sans rester bloqué');
 
 assert.deepEqual(erreurs.filter((e) => !/accounts\.google|ERR_|403/.test(e)), []);

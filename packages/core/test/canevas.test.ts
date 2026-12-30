@@ -66,7 +66,7 @@ test('disposition automatique : un différentiel, sa barre, ses disjoncteurs, ci
   const p = appliquerTout(base(), [{ type: 'modifierCircuit', id: 'c1', patch: { differentielId: 'd1' } }]);
   const cv = genererCanevas(p);
   const types = Object.values(cv.noeuds).map((n) => n.type).sort();
-  assert.deepEqual(types, ['barre', 'barre', 'barre', 'compteur', 'differentiel', 'differentiel', 'disjoncteur', 'disjoncteur', 'tableau']);
+  assert.deepEqual(types, ['barre', 'barre', 'barre', 'compteur', 'differentiel', 'differentiel', 'disjoncteur', 'disjoncteur', 'disjoncteur', 'tableau']);
   const q = appliquer(p, { type: 'remplacerCanevas', canevas: cv });
   assert.equal(q.circuits.c1?.differentielId, 'd1');
   assert.equal(q.circuits.c2?.differentielId, undefined);
@@ -284,7 +284,8 @@ test('différentiel général 300 mA : juste après le compteur, dans l\'arrivé
   const p = appliquerTout(base(), []);
   const arrivee = disposerArrivee(p.infos.tableau ?? TABLEAU_PAR_DEFAUT, 0);
   const kinds = arrivee.elements.map((e) => e.kind);
-  assert.equal(kinds[kinds.indexOf('compteur') + 1], 'differentiel');
+  // ordre : câble, disjoncteur général, compteur, câble après compteur, puis le différentiel 300 mA
+  assert.deepEqual(kinds, ['cable', 'disjoncteur', 'compteur', 'cable', 'differentiel']);
   assert.match(arrivee.elements[kinds.indexOf('differentiel')]?.textes[0] ?? '', /Δ300mA/);
   // il ne devient jamais une barre de circuits
   const u = genererUnifilaire(p, bib);

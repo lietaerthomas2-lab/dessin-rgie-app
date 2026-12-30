@@ -1,6 +1,7 @@
 import { validerSymbolePerso } from '../symbols/perso.ts';
 import { codeInfluence } from '../derive/influences.ts';
 import { migrerProjet } from './migration.ts';
+import { erreurModelesPieces } from './modeles-pieces.ts';
 import { MODES_POSE, NATURES_PASSE } from './types.ts';
 import type { Extremite, Projet } from './types.ts';
 
@@ -133,6 +134,10 @@ export function validerProjet(brut: unknown): ResultatProjet {
       if (o['ordreSymboles'] !== undefined && (!estObjet(o['ordreSymboles']) || !Object.values(o['ordreSymboles']).every(liste))) erreurs.push('Organisation des symboles : ordre des symboles invalide');
       if (o['categorieDe'] !== undefined && (!estObjet(o['categorieDe']) || !Object.values(o['categorieDe']).every((x) => typeof x === 'string' && x.trim() !== ''))) erreurs.push('Organisation des symboles : catégorie invalide');
     }
+  }
+  if (p.modelesPieces !== undefined) {
+    const e = erreurModelesPieces(p.modelesPieces);
+    if (e !== null) erreurs.push(e);
   }
   if (p.annexes !== undefined) {
     if (!Array.isArray(p.annexes)) erreurs.push('Annexes invalides');

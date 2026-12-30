@@ -26,6 +26,7 @@ const CHEMINS = {
   legende: 'M4 6h3M10 6h10M4 12h3M10 12h10M4 18h3M10 18h10',
   fermer: 'M6 6l12 12M18 6L6 18',
   ok: 'M5 12l5 5 9-10',
+  piece: 'M3 11l9-7 9 7v9H3zM10 20v-6h4v6',
   lien: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
   delta: 'M12 4L21 20H3z',
   disjoncteur: 'M1 12H8M8 12L15 5M16 12H23M17 9l4 6M21 9l-4 6',

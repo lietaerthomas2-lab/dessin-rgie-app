@@ -5,11 +5,15 @@ import {
   centreDuGroupe,
   commandesCollerPlan,
   commandesDeplacerMur,
+  commandesDeplacerMurLie,
+  contourMur,
   commandesMursArc,
   commandesRedresserMurs,
   copierPlan,
   commandesSupprimerGroupe,
+  boiteDuGroupe,
   commandesTransformerGroupe,
+  homothetie,
   etiquettesElements,
   geometrieOuverture,
   genererId,
@@ -45,6 +49,10 @@ import type { Boite, DebutPincement, Vue } from '../lib/vue.ts';
 import { affichage, bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
 import { EscalierSvg } from './EscalierSvg.tsx';
+import { analyserLongueur } from '../lib/longueur.ts';
+import { commandesModeleSauve, modeleDepuisSelection } from '../lib/modelesPerso.ts';
+import type { ModeleSauve } from '../lib/modelesPerso.ts';
+import { commandesModelePiece, MODELES_PIECES } from '../lib/modelesPieces.ts';
 import { Icone } from './Icones.tsx';
 import type { NomIcone } from './Icones.tsx';
 import { MenuContextuel } from './MenuContextuel.tsx';
@@ -89,6 +97,7 @@ type Geste =
   | { type: 'murEdit'; id: Id; mode: 'corps' | 'a' | 'b'; origine: Point; a0: Point; b0: Point; sx: number; sy: number; deplace: boolean }
   | { type: 'etiquette'; id: Id; origine: Point; depart: Point; sx: number; sy: number; deplace: boolean }
   | { type: 'groupe'; origine: Point; sx: number; sy: number; deplace: boolean }
+  | { type: 'echelle'; ancre: Point; coin: Point; deplace: boolean }
   | { type: 'tourner'; kind: 'element' | 'escalier'; id: Id; centre: Point }
   | { type: 'poser' }
   | { type: 'ignorer' };
@@ -153,6 +162,22 @@ export function Plan(props: Props) {
   const [taille, setTaille] = useState({ w: 0, h: 0 });
   const [vue, setVue] = useState<Vue>(VUE_INITIALE);
   const [murDepart, setMurDepart] = useState<Point | null>(null);
+  /** Coins liés : déplacer un coin ou un mur entraîne les murs qui le partagent (réglage gardé sur l'appareil). */
+  const [coinsLies, setCoinsLiesEtat] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('dessin-rgie:coins-lies') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const setCoinsLies = (v: boolean) => {
+    setCoinsLiesEtat(v);
+    try {
+      window.localStorage.setItem('dessin-rgie:coins-lies', v ? '1' : '0');
+    } catch {
+      /* stockage indisponible */
+    }
+  };
   /** Outil Arc : points déjà cliqués (début, fin) */
   const [arcPts, setArcPts] = useState<Point[]>([]);
   const [epaisseurNouveau, setEpaisseurNouveau] = useState(EPAISSEUR_MUR_MM);
@@ -167,6 +192,8 @@ export function Plan(props: Props) {
   const [apercuEscalier, setApercuEscalier] = useState<Escalier | null>(null);
   /** Sélection multiple (rectangle de sélection, Maj + clic) */
   const [multi, setMulti] = useState<CleObjet[]>([]);
+  /** Échelle saisie (en %) pour agrandir / réduire la sélection multiple */
+  const [pourcentEchelle, setPourcentEchelle] = useState('120');
   const multiRef = useRef<CleObjet[]>([]);
   const [apercuEtiquette, setApercuEtiquette] = useState<{ id: Id; position: Point } | null>(null);
   const etiquetteRef = useRef<{ id: Id; position: Point } | null>(null);
@@ -334,6 +361,125 @@ export function Plan(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection, onCommande, onSelection, projet]);
 
+  // ---- modèles de pièces ----
+  const [panneauModeles, setPanneauModeles] = useState(false);
+  const persos: ModeleSauve[] = projet.modelesPieces ?? [];
+  const [modeleCle, setModeleCle] = useState(MODELES_PIECES[0]?.cle ?? '');
+  const [dimModele, setDimModele] = useState<{ l: string; p: string }>({ l: '', p: '' });
+  const [nomModele, setNomModele] = useState('');
+  /** Modèles proposés : ceux fournis (sauf ceux remplacés) puis les modèles personnels. */
+  const remplaces = new Set(persos.map((m) => m.remplace).filter((c): c is string => c !== undefined));
+  const tousModeles: { cle: string; nom: string; largeurMm: number; profondeurMm: number; perso?: ModeleSauve }[] = [
+    ...MODELES_PIECES.filter((m) => !remplaces.has(m.cle)),
+    ...persos.map((m) => ({ cle: m.cle, nom: m.nom, largeurMm: m.largeurMm, profondeurMm: m.profondeurMm, perso: m })),
+  ];
+  const courant = tousModeles.find((m) => m.cle === modeleCle) ?? tousModeles[0];
+  const modele = MODELES_PIECES.find((m) => m.cle === courant?.cle);
+  const choisirModele = (cle: string) => {
+    const m = tousModeles.find((x) => x.cle === cle);
+    setModeleCle(cle);
+    if (m !== undefined) {
+      setDimModele({ l: String(m.largeurMm / 1000).replace('.', ','), p: String(m.profondeurMm / 1000).replace('.', ',') });
+      setNomModele(m.nom);
+    }
+  };
+  const sauverPersos = (l: ModeleSauve[]) => onCommande({ type: 'enregistrerModelesPieces', modeles: l });
+  /** Enregistre la sélection : nouveau modèle, ou remplacement du modèle choisi (fourni ou personnel). */
+  const enregistrerModele = (remplacer: boolean) => {
+    const nom = nomModele.trim() === '' ? 'Ma pièce' : nomModele.trim();
+    const cibleFournie = remplacer && courant !== undefined && courant.perso === undefined ? courant.cle : undefined;
+    const cible = remplacer && courant?.perso !== undefined ? courant.perso : undefined;
+    const cle = cible?.cle ?? cibleFournie ?? `perso-${Date.now().toString(36)}`;
+    const remplace = cible?.remplace ?? cibleFournie;
+    const m = modeleDepuisSelection(projet, clesSelection(), nom, cle, remplace);
+    if (m === null) {
+      props.onMessage?.(T.modeleSelectionVide);
+      return;
+    }
+    sauverPersos([...persos.filter((x) => x.cle !== cle), m]);
+    setModeleCle(cle);
+    props.onMessage?.(T.modeleEnregistre);
+  };
+  const supprimerModele = () => {
+    if (courant?.perso === undefined) return;
+    const reste = persos.filter((x) => x.cle !== courant.cle);
+    sauverPersos(reste);
+    setModeleCle(courant.perso.remplace ?? MODELES_PIECES[0]?.cle ?? '');
+  };
+  const inserer = () => {
+    if (courant === undefined) return;
+    /** Dans ce panneau, un nombre sans unité est en mètres (« 5 » = 5 m ; « 3500 » reste 3500 mm). */
+    const metres = (s: string): number | null => (/^\s*\d+([.,]\d+)?\s*$/.test(s) && Number(s.replace(',', '.')) <= 100 ? analyserLongueur(`${s.trim()} m`) : analyserLongueur(s));
+    const l = courant.perso !== undefined ? courant.largeurMm : metres(dimModele.l === '' ? String(courant.largeurMm / 1000) : dimModele.l);
+    const pr = courant.perso !== undefined ? courant.profondeurMm : metres(dimModele.p === '' ? String(courant.profondeurMm / 1000) : dimModele.p);
+    if (l === null || pr === null || l < 500 || pr < 500) {
+      props.onMessage?.(T.modeleDimensionsInvalides);
+      return;
+    }
+    const centre = monde({ x: taille.w / 2, y: taille.h / 2 });
+    const origine = { x: Math.round((centre.x - l / 2) / 100) * 100, y: Math.round((centre.y - pr / 2) / 100) * 100 };
+    try {
+      const r = courant.perso !== undefined
+        ? commandesModeleSauve(etageId, courant.perso, origine)
+        : modele !== undefined
+          ? commandesModelePiece(projet, bibliotheque, etageId, modele, origine, l, pr, epaisseurNouveau)
+          : null;
+      if (r === null) return;
+      onCommande({ type: 'lot', commandes: r.commandes });
+      onSelection(null);
+      majMulti([
+        ...r.murs.map((id): CleObjet => ({ type: 'mur', id })),
+        ...r.ouvertures.map((id): CleObjet => ({ type: 'ouverture', id })),
+        ...r.elements.map((id): CleObjet => ({ type: 'element', id })),
+      ]);
+      setPanneauModeles(false);
+      props.onMessage?.(T.modeleInsere);
+    } catch (err) {
+      props.onMessage?.(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  // ---- longueur tapée au clavier pendant le tracé d'un mur ----
+  const [saisieLongueur, setSaisieLongueur] = useState('');
+  const champLongueur = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    setSaisieLongueur('');
+    if (outil !== 'mur' || murDepart === null) return;
+    const touche = (ev: KeyboardEvent) => {
+      const dansChamp = ev.target instanceof HTMLElement && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA');
+      if (dansChamp || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (/^[0-9.,]$/.test(ev.key)) {
+        ev.preventDefault();
+        setSaisieLongueur(ev.key);
+        window.setTimeout(() => champLongueur.current?.focus(), 0);
+      }
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [outil, murDepart]);
+
+  /** Crée le mur de la longueur tapée, dans la direction du curseur, et enchaîne sur son extrémité. */
+  const validerLongueur = () => {
+    const mm = analyserLongueur(saisieLongueur);
+    if (mm === null || murDepart === null) {
+      props.onMessage?.(T.longueurIllisible);
+      return;
+    }
+    const cible = curseurRef.current?.point;
+    let dx = cible !== undefined ? cible.x - murDepart.x : 1;
+    let dy = cible !== undefined ? cible.y - murDepart.y : 0;
+    if (Math.hypot(dx, dy) < 1) {
+      dx = 1;
+      dy = 0;
+    }
+    const l = Math.hypot(dx, dy);
+    const fin = { x: Math.round(murDepart.x + (dx / l) * mm), y: Math.round(murDepart.y + (dy / l) * mm) };
+    if (creerMur(murDepart, fin)) {
+      setMurDepart(fin);
+      setSaisieLongueur('');
+    }
+  };
+
   // ---- changer d'outil abandonne le tracé en cours ----
   useEffect(() => {
     setMurDepart(null);
@@ -399,6 +545,21 @@ export function Plan(props: Props) {
     if (cles.length === 0) return;
     const cmds = commandesTransformerGroupe(projet, cles, rotationQuart(centreDuGroupe(projet, cles), quart), 90 * quart);
     if (cmds.length > 0) onCommande({ type: 'lot', commandes: cmds });
+  };
+
+  /** Agrandit ou réduit la sélection multiple autour du centre de sa boîte (100 % = inchangé). */
+  const echelleMulti = (pourcent: number) => {
+    const cles = multiRef.current;
+    const boite = boiteDuGroupe(projet, cles);
+    if (boite === null || !Number.isFinite(pourcent) || pourcent < 5 || pourcent > 2000 || pourcent === 100) return;
+    const k = pourcent / 100;
+    const centre = { x: (boite.min.x + boite.max.x) / 2, y: (boite.min.y + boite.max.y) / 2 };
+    const cmds = commandesTransformerGroupe(projet, cles, homothetie(centre, k), 0, k);
+    try {
+      if (cmds.length > 0) onCommande({ type: 'lot', commandes: cmds });
+    } catch (err) {
+      props.onMessage?.(err instanceof Error ? err.message : String(err));
+    }
   };
 
   /** Objets actuellement sélectionnés (un seul ou plusieurs) */
@@ -614,6 +775,22 @@ export function Plan(props: Props) {
     if (outil === 'selection') {
       const cibleBrute = e.target instanceof Element ? e.target : null;
       const m = monde(s);
+      // Poignée de coin de la sélection multiple : on tire pour agrandir / réduire
+      const poigneeEch = cibleBrute?.closest('[data-poignee-echelle]') ?? null;
+      if (poigneeEch !== null && multiRef.current.length > 0) {
+        const boite = boiteDuGroupe(projet, multiRef.current);
+        const i = Number(poigneeEch.getAttribute('data-poignee-echelle'));
+        if (boite !== null) {
+          const xs = [boite.min.x, boite.max.x];
+          const ys = [boite.min.y, boite.max.y];
+          const coin = { x: xs[i % 2] ?? 0, y: ys[Math.floor(i / 2)] ?? 0 };
+          const ancre = { x: xs[1 - (i % 2)] ?? 0, y: ys[1 - Math.floor(i / 2)] ?? 0 };
+          if (Math.hypot(coin.x - ancre.x, coin.y - ancre.y) > 1) {
+            geste.current = { type: 'echelle', ancre, coin, deplace: false };
+            return;
+          }
+        }
+      }
       // Poignée de rotation d'un symbole ou d'un escalier sélectionné
       const poigneeRot = cibleBrute?.closest('[data-poignee-rotation]') ?? null;
       if (poigneeRot !== null) {
@@ -870,7 +1047,7 @@ export function Plan(props: Props) {
         b = arrondi(aimanter(m, e.pointerType, g.a0).point);
       }
       if (longueurMur(a, b) < LONGUEUR_MIN_MM) return;
-      majPlan(commandesDeplacerMur(projet, g.id, a, b));
+      majPlan((coinsLies ? commandesDeplacerMurLie : commandesDeplacerMur)(projet, g.id, a, b));
       return;
     }
 
@@ -882,6 +1059,17 @@ export function Plan(props: Props) {
       const dx = Math.round((m.x - g.origine.x) / pas) * pas;
       const dy = Math.round((m.y - g.origine.y) / pas) * pas;
       majPlan(commandesTransformerGroupe(projet, multiRef.current, (q) => ({ x: q.x + dx, y: q.y + dy }), 0));
+      return;
+    }
+
+    if (g?.type === 'echelle') {
+      const m = monde(s);
+      const vx = g.coin.x - g.ancre.x;
+      const vy = g.coin.y - g.ancre.y;
+      const brut = ((m.x - g.ancre.x) * vx + (m.y - g.ancre.y) * vy) / (vx * vx + vy * vy);
+      const k = Math.min(20, Math.max(0.05, Math.round(brut * 100) / 100));
+      g.deplace = true;
+      majPlan(commandesTransformerGroupe(projet, multiRef.current, homothetie(g.ancre, k), 0, k));
       return;
     }
 
@@ -1000,7 +1188,7 @@ export function Plan(props: Props) {
       geste.current = null;
       return;
     }
-    if (g.type === 'murEdit' || g.type === 'groupe') {
+    if (g.type === 'murEdit' || g.type === 'groupe' || g.type === 'echelle') {
       const cmds = planRef.current;
       majPlan(null);
       if (!annule && g.deplace && cmds !== null && cmds.length > 0) {
@@ -1174,7 +1362,12 @@ export function Plan(props: Props) {
             const epaisseur = Math.max(m.epaisseurMm, 3 / vue.k);
             return (
               <g key={m.id}>
-                <line x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} className={sel ? 'mur selectionne' : 'mur'} strokeWidth={epaisseur} />
+                <polygon
+                  points={contourMur(murs, m, (x) => Math.max(x.epaisseurMm, 3 / vue.k)).map((q) => `${q.x},${q.y}`).join(' ')}
+                  className={sel ? 'mur-poly selectionne' : 'mur-poly'}
+                  pointerEvents="none"
+                />
+                <line x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} className={sel ? 'mur mur-axe selectionne' : 'mur mur-axe'} strokeWidth={epaisseur} />
                 <line
                   data-mur-id={m.id}
                   x1={m.a.x}
@@ -1328,6 +1521,33 @@ export function Plan(props: Props) {
             </g>
           )}
 
+          {/* Poignées de coin de la sélection multiple : agrandir / réduire */}
+          {outil === 'selection' &&
+            multi.length > 0 &&
+            (() => {
+              const b = boiteDuGroupe(projet, multi);
+              if (b === null) return null;
+              const xs = [b.min.x, b.max.x];
+              const ys = [b.min.y, b.max.y];
+              return (
+                <g data-zone="plan-echelle">
+                  <rect x={b.min.x} y={b.min.y} width={b.max.x - b.min.x} height={b.max.y - b.min.y} className="cadre-echelle" vectorEffect="non-scaling-stroke" pointerEvents="none" />
+                  {[0, 1, 2, 3].map((i) => (
+                    <rect
+                      key={i}
+                      data-poignee-echelle={i}
+                      x={(xs[i % 2] ?? 0) - 7 / vue.k}
+                      y={(ys[Math.floor(i / 2)] ?? 0) - 7 / vue.k}
+                      width={14 / vue.k}
+                      height={14 / vue.k}
+                      className="poignee-echelle"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </g>
+              );
+            })()}
+
           {/* Poignée de rotation du symbole ou de l'escalier sélectionné */}
           {outil === 'selection' && elementSel !== undefined && (
             <PoigneeRotation
@@ -1362,6 +1582,23 @@ export function Plan(props: Props) {
           )}
 
           {/* Repère d'accrochage */}
+          {curseur !== null && (outil === 'mur' || outil === 'symbole') && curseur.accroche !== null && (
+            <g pointerEvents="none" className="repere-accroche">
+              {curseur.accroche.cible.type === 'extremite_mur' && (
+                <rect x={curseur.point.x - 9 / vue.k} y={curseur.point.y - 9 / vue.k} width={18 / vue.k} height={18 / vue.k} className="repere-forme" />
+              )}
+              {curseur.accroche.cible.type === 'mur' && (
+                <polygon points={`${curseur.point.x},${curseur.point.y - 10 / vue.k} ${curseur.point.x + 9 / vue.k},${curseur.point.y + 7 / vue.k} ${curseur.point.x - 9 / vue.k},${curseur.point.y + 7 / vue.k}`} className="repere-forme" />
+              )}
+              {curseur.accroche.cible.type === 'symbole' && <circle cx={curseur.point.x} cy={curseur.point.y} r={11 / vue.k} className="repere-forme" />}
+              <text x={curseur.point.x + 14 / vue.k} y={curseur.point.y - 12 / vue.k} fontSize={police} className="repere-texte">
+                {curseur.accroche.cible.type === 'extremite_mur' ? T.accrocheExtremite : curseur.accroche.cible.type === 'mur' ? T.accrocheMur : T.accrocheSymbole}
+              </text>
+            </g>
+          )}
+          {outil === 'mur' && murDepart !== null && curseur?.ortho === true && (
+            <line x1={murDepart.x} y1={murDepart.y} x2={curseur.point.x} y2={curseur.point.y} className="repere-ortho" pointerEvents="none" />
+          )}
           {curseur !== null && (outil === 'mur' || outil === 'symbole') && (
             <circle
               cx={curseur.point.x}
@@ -1374,6 +1611,72 @@ export function Plan(props: Props) {
         </g>
       </svg>
 
+      {outil === 'mur' && murDepart !== null && (
+        <form
+          className="saisie-longueur"
+          data-zone="saisie-longueur"
+          onSubmit={(e) => {
+            e.preventDefault();
+            validerLongueur();
+          }}
+        >
+          <label>
+            {T.longueurTapee}
+            <input ref={champLongueur} type="text" inputMode="decimal" autoComplete="off" data-champ="longueur-murs" placeholder={T.longueurPlaceholder} value={saisieLongueur} onChange={(e) => setSaisieLongueur(e.currentTarget.value)} />
+          </label>
+          <button type="submit" data-action="longueur-valider">OK</button>
+        </form>
+      )}
+      {panneauModeles && courant !== undefined && (
+        <div className="panneau-modeles" data-zone="panneau-modeles" role="dialog" aria-label={T.modelesTitre}>
+          <div className="panneau-modeles-entete">
+            <strong>{T.modelesTitre}</strong>
+            <button type="button" aria-label={T.fermer} onClick={() => setPanneauModeles(false)}>×</button>
+          </div>
+          <div className="modeles-liste">
+            {tousModeles.map((m) => (
+              <button key={m.cle} type="button" data-modele={m.cle} aria-pressed={m.cle === courant.cle} onClick={() => choisirModele(m.cle)}>
+                {m.nom}
+              </button>
+            ))}
+          </div>
+          {courant.perso === undefined ? (
+            <div className="modeles-dim">
+              <label>
+                {T.modeleLargeur}
+                <input type="text" inputMode="decimal" data-champ="modele-largeur" value={dimModele.l} placeholder={String(courant.largeurMm / 1000).replace('.', ',')} onChange={(e) => setDimModele((d) => ({ ...d, l: e.currentTarget.value }))} />
+              </label>
+              <label>
+                {T.modeleProfondeur}
+                <input type="text" inputMode="decimal" data-champ="modele-profondeur" value={dimModele.p} placeholder={String(courant.profondeurMm / 1000).replace('.', ',')} onChange={(e) => setDimModele((d) => ({ ...d, p: e.currentTarget.value }))} />
+              </label>
+              <span className="aide">m</span>
+            </div>
+          ) : (
+            <p className="aide" data-zone="modele-taille">
+              {(courant.largeurMm / 1000).toLocaleString('fr-BE')} × {(courant.profondeurMm / 1000).toLocaleString('fr-BE')} m — {T.modelePersoAide}
+            </p>
+          )}
+          <p className="aide">{T.modeleAide}</p>
+          <button type="button" className="modeles-inserer" data-action="modele-inserer" onClick={inserer}>
+            {T.modeleInserer}
+          </button>
+          <details className="modeles-edition" data-zone="modele-edition">
+            <summary>{T.modeleModifier}</summary>
+            <p className="aide">{T.modeleModifierAide}</p>
+            <input type="text" data-champ="modele-nom" value={nomModele} placeholder={T.modeleNomPlaceholder} onChange={(e) => setNomModele(e.currentTarget.value)} />
+            <div className="modeles-boutons">
+              <button type="button" data-action="modele-enregistrer" onClick={() => enregistrerModele(false)}>{T.modeleEnregistrerNouveau}</button>
+              <button type="button" data-action="modele-remplacer" onClick={() => enregistrerModele(true)}>{T.modeleRemplacer} « {courant.nom} »</button>
+              {courant.perso !== undefined && (
+                <button type="button" className="danger" data-action="modele-supprimer" onClick={supprimerModele}>
+                  {courant.perso.remplace !== undefined ? T.modeleRetablir : T.modeleSupprimer}
+                </button>
+              )}
+            </div>
+          </details>
+        </div>
+      )}
       <div className="commandes-vue">
         <button type="button" aria-label={T.zoomPlus} title={T.zoomPlus} onClick={() => setVue((v) => zoomerAutour(v, taille.w / 2, taille.h / 2, 1.4))}>
           <Icone nom="plus" />
@@ -1390,6 +1693,12 @@ export function Plan(props: Props) {
           onClick={() => setModeRectangle((v) => !v)}
         >
           <Icone nom="rectangle" />
+        </button>
+        <button type="button" data-action="plan-modeles" aria-pressed={panneauModeles} aria-label={T.modelesTitre} title={T.modelesTitre} onClick={() => { setPanneauModeles((v) => !v); if (dimModele.l === '' && courant !== undefined) choisirModele(courant.cle); }}>
+          <Icone nom="piece" />
+        </button>
+        <button type="button" data-action="plan-coins-lies" aria-pressed={coinsLies} aria-label={T.coinsLies} title={coinsLies ? T.coinsLiesAide : T.coinsLibresAide} onClick={() => setCoinsLies(!coinsLies)}>
+          <Icone nom="lien" />
         </button>
         <button type="button" data-action="plan-copier" aria-label={T.copier} title={`${T.copier} (Ctrl+C)`} onClick={copierSelection}>
           <Icone nom="copier" />
@@ -1410,6 +1719,25 @@ export function Plan(props: Props) {
           </button>
           <button type="button" data-action="plan-multi-pivoter-droite" title={T.pivoterDroite} aria-label={T.pivoterDroite} onClick={() => pivoterMulti(1)}>
             ↻
+          </button>
+          <label className="champ-echelle" title={T.echelleAide}>
+            <input
+              type="number"
+              min={5}
+              max={2000}
+              step={5}
+              value={pourcentEchelle}
+              data-champ="multi-echelle"
+              aria-label={T.echelle}
+              onChange={(e) => setPourcentEchelle(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') echelleMulti(Number(pourcentEchelle));
+              }}
+            />
+            %
+          </label>
+          <button type="button" data-action="plan-multi-echelle" title={T.echelleAide} onClick={() => echelleMulti(Number(pourcentEchelle))}>
+            {T.echelleAppliquer}
           </button>
           <button type="button" data-action="plan-multi-copier" title={`${T.copier} (Ctrl+C)`} onClick={copierSelection}>
             <Icone nom="copier" /> {T.copier}

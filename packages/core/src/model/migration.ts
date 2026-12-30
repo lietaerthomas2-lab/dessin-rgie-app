@@ -1,3 +1,4 @@
+import { dateDuJour } from './types.ts';
 import type { Differentiel, Projet } from './types.ts';
 
 /** Symboles dont l'identifiant a changé (anciens projets enregistrés ou exportés). */
@@ -54,7 +55,15 @@ function migrerDifferentiels(p: Projet): Projet {
 
 /** Met un projet venu d'un ancien fichier en accord avec le modèle et la bibliothèque actuels. */
 export function migrerProjet(p: Projet): Projet {
-  return migrerCanevas(migrerDifferentiels(migrerSymboles(p)));
+  return migrerTitre(migrerCanevas(migrerDifferentiels(migrerSymboles(p))));
+}
+
+/** Ancien projet : son titre vient de l'utilisateur (on ne le remplace pas) et il reçoit une date de dossier. */
+function migrerTitre(p: Projet): Projet {
+  const { infos } = p;
+  if (infos.dateDossier !== undefined) return p;
+  const manuel = infos.titreManuel ?? (infos.titre.trim() !== '' && infos.titre !== 'Nouveau projet');
+  return { ...p, infos: { ...infos, dateDossier: dateDuJour(), ...(manuel && { titreManuel: true }) } };
 }
 
 /**

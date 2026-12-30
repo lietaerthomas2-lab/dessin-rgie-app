@@ -7,7 +7,10 @@ import {
   genererId,
   genererUnifilaire,
   listeTableaux,
+  LARGEUR_FOURCHE,
   LARGEUR_SANS_DESSIN,
+  ecartFourche,
+  indexFourche,
   lettresCircuits,
   numerosPoints,
   PAGE_A4,
@@ -21,7 +24,7 @@ import {
   nomsDifferentiels,
   prochainPoint,
 } from '@dessin-rgie/core';
-import type { BrancheDisposee, Commande, ElementArrivee, GroupeDispose, Id, PageUnifilaire, Projet } from '@dessin-rgie/core';
+import type { PoseCable as PoseCableType, BrancheDisposee, Commande, ElementArrivee, GroupeDispose, Id, PageUnifilaire, Projet } from '@dessin-rgie/core';
 import { positionParDefaut } from '../lib/aplacer.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
@@ -57,11 +60,13 @@ function Coupure({ x, y }: { x: number; y: number }) {
 }
 
 /** Prise de terre et sectionneur de terre ; le conducteur monte jusqu'au jeu de barres, prolongé vers la gauche pour le rejoindre. */
+/** La terre (et sa barrette) se raccorde à la barre d'alimentation, entre le différentiel général (300 mA) et les différentiels 30 mA. */
 function Terre({ x, y, yBarre, xBarre }: { x: number; y: number; yBarre: number; xBarre: number }) {
   return (
     <g className="uni-terre" data-arrivee="terre">
       <line x1={x} y1={yBarre} x2={x} y2={y} className="uni-trait" />
-      <line x1={x} y1={yBarre} x2={xBarre} y2={yBarre} className="uni-barre" />
+      <line x1={x} y1={yBarre} x2={xBarre} y2={yBarre} className="uni-trait" data-liaison="terre-barre" />
+      <circle cx={x} cy={yBarre} r={2} className="uni-point" />
       <line x1={x} y1={y} x2={x} y2={y + 62} className="uni-trait" />
       <line x1={x - 10} y1={y + 12} x2={x + 10} y2={y + 12} className="uni-trait" />
       <line x1={x - 10} y1={y + 18} x2={x + 10} y2={y + 18} className="uni-trait" />
@@ -95,10 +100,19 @@ function Arrivee({ elements, yA, xJonction, xDebut }: { elements: ElementArrivee
           );
         }
         if (e.kind === 'cable') {
+          const demi = e.largeur / 2 - 14;
           return (
-            <text key={i} x={cx} y={yA + 14} className="uni-texte" textAnchor="middle" data-arrivee="cable">
-              {e.textes[0]}
-            </text>
+            <g key={i} data-arrivee="cable">
+              {e.pose !== undefined && (
+                // le câble est horizontal : on tourne le symbole de pose (dessiné pour un câble vertical) d'un quart de tour
+                <g transform={`translate(${cx} ${yA}) rotate(90)`}>
+                  <PoseCable x={0} bas={demi} haut={-demi} pose={e.pose} />
+                </g>
+              )}
+              <text x={cx} y={yA + 14} className="uni-texte" textAnchor="middle">
+                {e.textes[0]}
+              </text>
+            </g>
           );
         }
         return (
@@ -235,7 +249,7 @@ function Surbrillance({ b, numero, pas }: { b: BrancheDisposee; numero: number |
 }
 
 /** Symboles de pose du câble, à gauche du câble : dans une paroi, sur une paroi, souterrain, aérien ; un petit cercle si le câble est dans un conduit. */
-function PoseCable({ x, bas, haut, pose }: { x: number; bas: number; haut: number; pose: BrancheDisposee['pose'] }) {
+function PoseCable({ x, bas, haut, pose }: { x: number; bas: number; haut: number; pose: PoseCableType }) {
   const conduit = pose.conduit === true;
   const glyphe = (y: number, cle: string) => {
     switch (pose.mode) {
@@ -348,40 +362,70 @@ function Branche({ b, pas, cible, onCoffret, selection }: { b: BrancheDisposee; 
               {l.numero}
             </text>
             <line x1={b.x} y1={y} x2={b.x + 8} y2={y} className="uni-trait" />
-            {l.symboles.map((s, j) => {
-              const xs = b.xSymboles[i]?.[j] ?? b.x;
-              const w = s.sansDessin ? LARGEUR_SANS_DESSIN : largeurGlyphe(s.symboleId);
+            {(() => {
+              const fourche = indexFourche(l) >= 0;
+              const nbBranches = fourche ? l.symboles.filter((s) => s.role === 'charge' && !s.sansDessin).reduce((n, s) => n + s.quantite, 0) : 0;
+              const ecart = ecartFourche(pas);
+              const yBranche = (k: number) => y + (k - (nbBranches - 1) / 2) * 2 * ecart;
+              let deja = 0; // charges déjà posées dans la fourche
+              const premier = l.symboles.findIndex((s) => s.role === 'charge' && !s.sansDessin);
+              const xCol = fourche ? (b.xSymboles[i]?.[premier] ?? b.x) : 0;
               return (
-                <g
-                  key={s.symboleId}
-                  data-symbole-id={s.symboleId}
-                  className="uni-symbole"
-                  data-cible="symbole"
-                  data-circuit-id={b.circuitId}
-                  data-numero={l.numero}
-                  data-element-ids={s.elementIds.join(',')}
-                >
-                  <rect x={xs} y={y - 18} width={w} height={36} fill="transparent" />
-                  {s.elementIds.some((id) => selection?.elements.includes(id) === true) && <rect x={xs - 2} y={y - 19} width={w + 4} height={38} rx={3} className="uni-sel" data-selection="symbole" />}
-                  {s.sansDessin ? (
-                    <>
-                      <line x1={xs} y1={y} x2={xs + 6} y2={y} className="uni-trait" />
-                      <rect x={xs + 6} y={y - 8} width={14} height={16} className="uni-boite-mince" />
-                      <text x={xs + 13} y={y + 4} className="uni-texte-petit" textAnchor="middle">
-                        ?
-                      </text>
-                    </>
-                  ) : (
-                    <GlypheUnifilaireG id={s.symboleId} x={xs} y={y} />
+                <>
+                  {fourche && (
+                    <g className="uni-fourche" data-zone="fourche">
+                      <line x1={xCol - LARGEUR_FOURCHE} y1={y} x2={xCol - LARGEUR_FOURCHE + 6} y2={y} className="uni-trait" />
+                      <line x1={xCol - LARGEUR_FOURCHE + 6} y1={yBranche(0)} x2={xCol - LARGEUR_FOURCHE + 6} y2={yBranche(nbBranches - 1)} className="uni-trait" />
+                      {Array.from({ length: nbBranches }, (_, k) => (
+                        <line key={k} x1={xCol - LARGEUR_FOURCHE + 6} y1={yBranche(k)} x2={xCol} y2={yBranche(k)} className="uni-trait" />
+                      ))}
+                    </g>
                   )}
-                  {s.quantite > 1 && (
-                    <text x={xs + w / 2} y={y - 19} className="uni-texte-petit" textAnchor="middle">
-                      x{s.quantite}
-                    </text>
-                  )}
-                </g>
+                  {l.symboles.map((s, j) => {
+                    const xs = b.xSymboles[i]?.[j] ?? b.x;
+                    const w = s.sansDessin ? LARGEUR_SANS_DESSIN : largeurGlyphe(s.symboleId);
+                    const enFourche = fourche && s.role === 'charge' && !s.sansDessin;
+                    const ys = enFourche ? Array.from({ length: s.quantite }, (_, k) => yBranche(deja + k)) : [y];
+                    if (enFourche) deja += s.quantite;
+                    const choisi = s.elementIds.some((id) => selection?.elements.includes(id) === true);
+                    return (
+                      <g
+                        key={s.symboleId}
+                        data-symbole-id={s.symboleId}
+                        className="uni-symbole"
+                        data-cible="symbole"
+                        data-circuit-id={b.circuitId}
+                        data-numero={l.numero}
+                        data-element-ids={s.elementIds.join(',')}
+                      >
+                        {ys.map((yy, k) => (
+                          <g key={k}>
+                            <rect x={xs} y={yy - (enFourche ? ecart : 18)} width={w} height={enFourche ? 2 * ecart : 36} fill="transparent" />
+                            {choisi && <rect x={xs - 2} y={yy - (enFourche ? ecart : 18) - 1} width={w + 4} height={(enFourche ? 2 * ecart : 36) + 2} rx={3} className="uni-sel" data-selection="symbole" />}
+                            {s.sansDessin ? (
+                              <>
+                                <line x1={xs} y1={yy} x2={xs + 6} y2={yy} className="uni-trait" />
+                                <rect x={xs + 6} y={yy - 8} width={14} height={16} className="uni-boite-mince" />
+                                <text x={xs + 13} y={yy + 4} className="uni-texte-petit" textAnchor="middle">
+                                  ?
+                                </text>
+                              </>
+                            ) : (
+                              <GlypheUnifilaireG id={s.symboleId} x={xs} y={yy} />
+                            )}
+                          </g>
+                        ))}
+                        {s.quantite > 1 && !enFourche && (
+                          <text x={xs + w / 2} y={y - 19} className="uni-texte-petit" textAnchor="middle">
+                            x{s.quantite}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+                </>
               );
-            })}
+            })()}
           </g>
         );
       })}
@@ -418,7 +462,7 @@ export function PageDessin({
       )}
       {page.avecArrivee && (
         <>
-          <Terre x={42} y={page.yArrivee - 28} yBarre={PAGE_A4.yBarre} xBarre={page.groupes.find((g) => !g.enfant)?.xBarre0 ?? PAGE_A4.xDebutPremiere + 6} />
+          <Terre x={42} y={page.yArrivee - 28} yBarre={PAGE_A4.yAlim} xBarre={page.alim.x0} />
           <Arrivee elements={page.arrivee} yA={page.yArrivee} xJonction={page.xJonction} xDebut={58} />
           <text x={page.xJonction + 8} y={page.yArrivee + 4} className="uni-nom-tableau">
             {page.nomTableau}
@@ -1074,6 +1118,7 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
               {T.ajouterAuCircuit} {lettres.get(choixSymbole.circuitId) ?? ''}
             </strong>
             <AjoutSymbole
+ organisation={projet.organisationSymboles}
               onChoisir={(id) => {
                 ajouterSymbole(id, choixSymbole.circuitId, null);
                 setChoixSymbole(null);
@@ -1155,6 +1200,7 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
             </button>
           </div>
           <AjoutSymbole
+ organisation={projet.organisationSymboles}
             actif={ajout}
             onChoisir={(id) => {
               setAjout((a) => (a === id ? null : id));
@@ -1226,6 +1272,7 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
             <>
               <h3 className="menu-titre">{T.ajouterNouvelleLigne}</h3>
               <AjoutSymbole
+ organisation={projet.organisationSymboles}
                 onChoisir={(id) => {
                   if (menu.cible.type === 'circuit') ajouterSymbole(id, menu.cible.circuitId, null);
                   fermerMenu();
@@ -1241,6 +1288,7 @@ export function Unifilaire({ projet, etageId, onCommande, onAllerAuPlan, onMessa
                 {menu.cible.numero}
               </h3>
               <AjoutSymbole
+ organisation={projet.organisationSymboles}
                 onChoisir={(id) => {
                   if (menu.cible.type === 'ligne') ajouterSymbole(id, menu.cible.circuitId, menu.cible.numero);
                   fermerMenu();
@@ -1285,6 +1333,7 @@ function SurLaLigne({
     <details className="ajout-ligne">
       <summary>{T.ajouterSurLigne}</summary>
       <AjoutSymbole
+ organisation={projet.organisationSymboles}
         onChoisir={(id) => {
           onAjouter(id, circuitId, numero);
           onFermer();

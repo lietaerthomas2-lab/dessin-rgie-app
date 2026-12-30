@@ -126,6 +126,23 @@ export function PanneauInfos({ projet, onCommande }: Props) {
   const majInst = (patch: Partial<typeof inst>) => onCommande({ type: 'modifierInfos', patch: { installation: { ...inst, ...patch } } });
   return (
     <Bloc titre={T.informations}>
+      <Groupe titre={T.nomDossier}>
+        <Champ
+          label={T.dateDossier}
+          valeur={infos.dateDossier ?? ''}
+          onValider={(v) => {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) onCommande({ type: 'modifierInfos', patch: { dateDossier: v.trim() } });
+          }}
+        />
+        <p className="aide" data-zone="nom-dossier">
+          {infos.titreManuel === true ? T.nomDossierManuel : T.nomDossierAuto} : <strong>{infos.titre === '' ? '—' : infos.titre}</strong>
+        </p>
+        {infos.titreManuel === true && (
+          <button type="button" data-action="titre-auto" onClick={() => onCommande({ type: 'modifierInfos', patch: { titreManuel: false } })}>
+            {T.nomDossierRendreAuto}
+          </button>
+        )}
+      </Groupe>
       {contact('client', T.client, false)}
       {contact('controleur', T.controleur, false)}
       {contact('dessinateur', T.dessinateur, true)}

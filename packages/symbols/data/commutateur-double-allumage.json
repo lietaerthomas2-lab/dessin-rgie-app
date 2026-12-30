@@ -28,6 +28,26 @@
   "source": "RGIE livre 1, tableau 2.23",
   "unifilaire": {
     "svg": "commutateur-double-allumage.svg",
-    "role": "commande"
+    "role": "commande",
+    "noeuds": [
+      {
+        "id": "e1",
+        "x": 0,
+        "y": 0,
+        "genre": "entree"
+      },
+      {
+        "id": "s1",
+        "x": 32,
+        "y": 18,
+        "genre": "sortie"
+      },
+      {
+        "id": "s2",
+        "x": 32,
+        "y": -18,
+        "genre": "sortie"
+      }
+    ]
   }
 }

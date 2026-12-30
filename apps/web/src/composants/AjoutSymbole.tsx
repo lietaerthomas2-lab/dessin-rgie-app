@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { listeSymboles } from '../symboles.ts';
+import type { OrganisationSymboles } from '@dessin-rgie/core';
+import { listeSymboles, parCategorie } from '../symboles.ts';
 import { T } from '../textes.ts';
 import { SymboleIcone } from './SymboleIcone.tsx';
 
@@ -12,11 +13,17 @@ const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g,
  * Grille de symboles à toucher pour en choisir un, avec recherche et filtre par catégorie (la bibliothèque compte
  * une centaine de symboles). `actif` : celui qui est déjà choisi.
  */
-export function AjoutSymbole({ onChoisir, actif }: { onChoisir: (symboleId: string) => void; actif?: string | null }) {
+export function AjoutSymbole({ onChoisir, actif, organisation }: { onChoisir: (symboleId: string) => void; actif?: string | null; organisation?: OrganisationSymboles }) {
   const [categorie, setCategorie] = useState('');
   const [recherche, setRecherche] = useState('');
-  const tous = symbolesAjoutables();
-  const categories = useMemo(() => [...new Set(tous.map((s) => s.categorie))].sort((a, b) => a.localeCompare(b, 'fr')), [tous]);
+  const ajoutables = new Set(symbolesAjoutables().map((s) => s.id));
+  // Ordre et catégories choisis dans la Galerie (« Organiser »).
+  const groupes = useMemo(
+    () => parCategorie(organisation).map(([c, l]) => [c, l.filter((s) => ajoutables.has(s.id))] as const).filter(([, l]) => l.length > 0),
+    [organisation], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const tous = groupes.flatMap(([c, l]) => l.map((s) => ({ ...s, categorie: c })));
+  const categories = groupes.map(([c]) => c);
   const q = sansAccent(recherche.trim());
   const visibles = tous.filter((s) => (categorie === '' || s.categorie === categorie) && (q === '' || sansAccent(s.nom).includes(q)));
   return (

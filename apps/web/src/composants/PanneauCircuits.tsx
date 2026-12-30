@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CABLE_PAR_DEFAUT, POSE_PAR_DEFAUT, prochaineLettreCircuit, elementsSansCircuit, genererId, lettresCircuits, listeCircuits, nomAutomatique } from '@dessin-rgie/core';
+import { alertesCircuit, CABLE_PAR_DEFAUT, POSE_PAR_DEFAUT, prochaineLettreCircuit, elementsSansCircuit, genererId, lettresCircuits, listeCircuits, nomAutomatique } from '@dessin-rgie/core';
 import type { Commande, Projet } from '@dessin-rgie/core';
 import { couleurCircuit } from '../lib/circuits.ts';
 import { bibliotheque } from '../symboles.ts';
@@ -53,6 +53,7 @@ export function PanneauCircuits({ projet, onCommande }: Props) {
           if (c === undefined) return null;
           const couleur = couleurCircuit(projet, c.id) ?? '#888';
           const detail = ouvert === c.id;
+          const alertes = alertesCircuit(c);
           return (
             <li key={c.id} className="circuit">
               <div className="circuit-ligne">
@@ -60,10 +61,22 @@ export function PanneauCircuits({ projet, onCommande }: Props) {
                 <button type="button" className="circuit-nom" onClick={() => setOuvert(detail ? null : c.id)} aria-expanded={detail}>
                   <strong className="circuit-lettre">{l.lettre}</strong> {l.nom}
                 </button>
+                {alertes.length > 0 && (
+                  <span className="alerte-circuit" role="img" data-alerte={alertes.map((a) => a.code).join(' ')} title={alertes.map((a) => a.message).join('\n')} aria-label={alertes.map((a) => a.message).join(' ')}>
+                    ⚠
+                  </span>
+                )}
                 <span className="legende-qte" title={T.elementsCount}>
                   {l.nbElements}
                 </span>
               </div>
+              {detail && alertes.length > 0 && (
+                <ul className="alertes-circuit" data-zone="alertes-circuit">
+                  {alertes.map((a) => (
+                    <li key={a.code}>{a.message}</li>
+                  ))}
+                </ul>
+              )}
               {detail && (
                 <EditeurCircuit projet={projet} circuitId={c.id} onCommande={onCommande} onSupprime={() => setOuvert(null)} />
               )}

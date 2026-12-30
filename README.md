@@ -207,3 +207,25 @@ Chaque bloc (Sélection, À placer, Circuits, Légende, Matériel, Tableau et ar
 - **Smartphone (v55)** : menus Étage / Importer / Gérer de même taille, un seul ouvert à la fois et toujours dans l'écran ; textes d'aide masqués (unifilaire, schéma de terre, dossier) et boutons sur une ligne ; outils des Élévations dans un menu dépliant « Outils » ; rubriques Conducteurs et Vérifications du schéma de terre repliables ; zoom (+ / % / −) pour le dossier PDF et la liste des circuits.
 
 - **Organiser la palette (v56)** : bouton « Organiser » dans la palette de symboles — monter/descendre les catégories et les symboles (▲ ▼), changer un symbole de catégorie ou en créer une. L'ordre est enregistré dans le projet (il suit le fichier, sur PC comme sur téléphone) ; « Ordre d'origine » rétablit tout. La Galerie suit le même ordre.
+
+- **Plan (v57)** : coins liés (déplacer un coin ou un mur entraîne les murs qui le partagent ; bouton « Coins liés » pour désactiver) ; longueur tapée au clavier pendant le tracé d'un mur (« 3,5 » = 3,5 m, « 350 cm », « 3500 » = mm, Entrée pour valider et enchaîner) ; repères d'accrochage visibles (carré = extrémité, triangle = mur, cercle = symbole, trait bleu = orthogonal) ; pièces types (chambre, salon, cuisine, salle de bain, WC, hall) avec porte et symboles, insérées au centre de la vue, dimensions modifiables, annulables en une fois.
+
+- **v58** : jonctions de murs en onglet (angles non droits propres, plan et dossier PDF) ; « Organiser » (ordre et catégories des symboles) déplacé dans l'onglet Galerie, la palette du plan suit l'ordre choisi ; menus contextuels toujours entièrement visibles même quand leur contenu grandit (ex. ajout d'un disjoncteur derrière un différentiel).
+
+- **v59** : jonctions de murs propres à 3 murs ou plus (T, croix, étoile) ; l'ordre/les catégories choisis dans la Galerie s'appliquent aussi à l'unifilaire (choix de symboles, éditeur) et aux élévations ; les six pièces types s'insèrent (correction des dimensions entières) ; pièces types modifiables : retoucher une pièce sur le plan puis « Modifier / enregistrer un modèle » (nouveau modèle, remplacer un modèle fourni, supprimer / rétablir l'original) — stockage local au navigateur.
+
+- **v60** : les pièces types personnelles sont enregistrées dans le projet (elles suivent l'export/import et la synchronisation du projet) ; annuler peut retirer un modèle qu'on vient d'enregistrer.
+
+- **v61** : jonctions de murs sans triangle vide quand un mur oblique démarre au milieu d'un autre (T) ; symbole « commutateur double allumage » redessiné dans l'unifilaire (même écriture que l'interrupteur simple, avec deux bras).
+
+- **v62** : double allumage dans l'unifilaire : l'interrupteur est suivi d'une barre verticale d'où partent les lampes, l'une au-dessus de l'autre (fourche), comme sur les schémas de référence.
+
+- **v63** : unifilaire : la terre et sa barrette se raccordent à la barre d'alimentation, entre le différentiel général (300 mA) et les différentiels 30 mA.
+
+- **v63 (suite)** : nom du dossier automatique « AAAA-MM-JJ Client - Rue N° » (client et adresse du client, date modifiable dans Informations › Nom du dossier) ; un titre saisi à la main n'est plus remplacé, bouton pour revenir au nom automatique ; les projets existants gardent leur titre.
+
+- **v64** : numérotation des lignes d'un circuit toujours 1, 2, 3… sans trou et dans l'ordre (renumérotation automatique après chaque modification) ; plusieurs doubles allumages l'un après l'autre ne se chevauchent plus (lignes espacées autour des fourches).
+- **v65** : ordre de l'arrivée de l'unifilaire : câble avant compteur → disjoncteur général → compteur → câble après compteur → différentiel général 300 mA ; arrivée préremplie (TGBT, disjoncteur général 40 A 2P C 10 000, câbles `EXVB 4X16` et `XVB 4X10`, Diff300 type A 40 A) ; pose des deux câbles d'arrivée (souterrain avant compteur, sur paroi après), modifiable dans « Tableau et arrivée » et dessinée sur le câble.
+- **v66** : arrivée de l'unifilaire : disjoncteur général avant le compteur (câble → disjoncteur général → compteur → câble → diff 300) ; plan de position : une sélection multiple s'agrandit ou se réduit en tirant un coin du cadre (le coin opposé reste fixe) ou en saisissant un pourcentage d'échelle (symboles gardent leur taille, escaliers mis à l'échelle).
+- **v67** : raccourcis clavier — une lettre par outil du plan (V sélection, M mur, A arc, P porte, F fenêtre, B baie, E escalier, C colimaçon, S symbole, L lier, G grille, O orthogonal), indiquée dans l'infobulle de chaque bouton ; la touche « ? » (ou le bouton ?) ouvre la liste de tous les raccourcis.
+- **v68** : vérifications en direct des circuits (pastille ⚠ dans la liste + détail) : protection ou câble absents, disjoncteur trop fort pour la section du câble (1,5 mm² → 16 A max, 2,5 mm² → 20 A max). Les règles sont dans `packages/core/src/derive/verifications.ts`, faciles à compléter.

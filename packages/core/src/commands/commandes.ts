@@ -7,12 +7,15 @@ import { codeInfluence, ecartsCanoniques } from '../derive/influences.ts';
 import { NATURES_PASSE } from '../model/types.ts';
 import { differentielsAvecGeneral, numerosPoints, prochainPoint, TABLEAU_PAR_DEFAUT } from '../derive/unifilaire.ts';
 import { validerSymbolePerso } from '../symbols/perso.ts';
+import { erreurModelesPieces } from '../model/modeles-pieces.ts';
+import { avecTitreAuto } from '../model/titre-dossier.ts';
 import type { SymbolePerso } from '../model/symbole.ts';
 import type {
   Annexe,
   Elevation,
   Etage,
   ParametresDossier,
+  ModelePieceSauve,
   OrganisationSymboles,
   Canevas,
   Circuit,
@@ -51,6 +54,7 @@ export type Commande =
   | { type: 'modifierDossier'; patch: Partial<ParametresDossier> }
   /** Ordre et catégories des symboles de la palette ; null = ordre d'origine */
   | { type: 'organiserSymboles'; organisation: OrganisationSymboles | null }
+  | { type: 'enregistrerModelesPieces'; modeles: ModelePieceSauve[] | null }
   | { type: 'ajouterAnnexe'; annexe: Annexe }
   | { type: 'supprimerAnnexe'; id: Id }
   | { type: 'modifierAnnexe'; id: Id; patch: Partial<Pick<Annexe, 'nom' | 'pleinePage'>> }
@@ -200,7 +204,25 @@ function refereElement(e: Extremite, elementId: Id): boolean {
 }
 
 /** Applique une commande et renvoie un NOUVEAU projet (l'ancien n'est jamais modifié). */
+/** Applique une commande, puis renumérote les lignes des circuits : toujours 1, 2, 3… sans trou, dans l'ordre. */
 export function appliquer(p: Projet, c: Commande): Projet {
+  return normaliserPoints(appliquerBrut(p, c));
+}
+
+/** Numéros de ligne enregistrés = numéros affichés (compacts). Ne touche que les éléments qui ont un numéro enregistré. */
+export function normaliserPoints(p: Projet): Projet {
+  const points = numerosPoints(p);
+  let elements: Projet['elements'] | undefined;
+  for (const el of Object.values(p.elements)) {
+    const n = points.get(el.id);
+    if (el.point === undefined || n === undefined || el.point === n) continue;
+    elements ??= { ...p.elements };
+    elements[el.id] = { ...el, point: n };
+  }
+  return elements === undefined ? p : { ...p, elements };
+}
+
+function appliquerBrut(p: Projet, c: Commande): Projet {
   switch (c.type) {
     case 'ajouterMur': {
       exiger(c.mur.etageId in p.etages, `Étage inconnu : ${c.mur.etageId}`);
@@ -801,6 +823,13 @@ export function appliquer(p: Projet, c: Commande): Projet {
       exiger(o.categorieDe === undefined || Object.values(o.categorieDe).every((x) => typeof x === 'string' && x.trim() !== ''), 'Catégorie invalide');
       return { ...reste, organisationSymboles: o };
     }
+    case 'enregistrerModelesPieces': {
+      const { modelesPieces: _anciens, ...reste } = p;
+      if (c.modeles === null || c.modeles.length === 0) return reste;
+      const erreur = erreurModelesPieces(c.modeles);
+      exiger(erreur === null, erreur ?? '');
+      return { ...reste, modelesPieces: c.modeles };
+    }
     case 'modifierDossier':
       return { ...p, dossier: { ...(p.dossier ?? {}), ...c.patch } };
     case 'enregistrerSymbolePerso': {
@@ -890,7 +919,7 @@ export function appliquer(p: Projet, c: Commande): Projet {
       return { ...p, elements: { ...p.elements, [el.id]: { ...el, point: prochainPoint(p, el.circuitId) } } };
     }
     case 'lot':
-      return c.commandes.reduce<Projet>((acc, sous) => appliquer(acc, sous), p);
+      return c.commandes.reduce<Projet>((acc, sous) => appliquerBrut(acc, sous), p);
     case 'ajouterLiaison': {
       const l = c.liaison;
       exiger(l.etageId in p.etages, `Étage inconnu : ${l.etageId}`);
@@ -966,8 +995,11 @@ export function appliquer(p: Projet, c: Commande): Projet {
       const { [c.id]: _retiree, ...liaisons } = p.liaisons;
       return { ...p, liaisons };
     }
-    case 'modifierInfos':
-      return { ...p, infos: { ...p.infos, ...c.patch } };
+    case 'modifierInfos': {
+      // Saisir le titre à la main le fixe ; « titreManuel: false » rend la main au nom automatique.
+      const patch = c.patch.titre !== undefined && c.patch.titreManuel === undefined ? { ...c.patch, titreManuel: true } : c.patch;
+      return { ...p, infos: avecTitreAuto({ ...p.infos, ...patch }) };
+    }
     case 'nouvelleRevision':
       return { ...p, infos: { ...p.infos, revision: p.infos.revision + 1 } };
   }

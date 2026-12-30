@@ -1,6 +1,6 @@
 // Schéma libre : géométrie des éléments, lecture des liens électriques, génération automatique.
 import type { Bibliotheque } from '../model/symbole.ts';
-import type { Borne, Canevas, Circuit, Differentiel, Disjoncteur, Fil, Id, NoeudCanevas, Point, Projet, TypeNoeud } from '../model/types.ts';
+import type { Borne, Canevas, Circuit, Differentiel, Disjoncteur, Fil, Id, NoeudCanevas, Point, PoseCable, Projet, TypeNoeud } from '../model/types.ts';
 import { coffretAlimente, coffretsEnAval, listeTableaux, tableauDuCircuit } from './coffrets.ts';
 import { differentielsAvecGeneral, numerosPoints, ordreCircuits, TABLEAU_PAR_DEFAUT } from './unifilaire.ts';
 
@@ -118,7 +118,7 @@ export type ItemChaine =
   | { kind: 'disjoncteur'; disjoncteur: Disjoncteur; repere?: string }
   | { kind: 'differentiel'; differentiel: Differentiel; repere?: string }
   | { kind: 'compteur'; texte: string; repere?: string }
-  | { kind: 'cable'; texte: string };
+  | { kind: 'cable'; texte: string; pose?: PoseCable };
 
 export const disjoncteurLibre = (n: NoeudCanevas): Disjoncteur => n.disjoncteur ?? DISJONCTEUR_LIBRE_DEFAUT;
 export const DISJONCTEUR_LIBRE_DEFAUT: Disjoncteur = { poles: 2, courbe: 'C', calibreA: 32, pouvoirCoupureA: 3000 };
@@ -323,11 +323,11 @@ function genererCanevasBrut(p: Projet, bib?: Bibliotheque): Canevas {
   const tete: ItemChaine[] =
     teteExistante ??
     ([
+      ...(t.cableAmont !== undefined && t.cableAmont !== '' ? [{ kind: 'cable', texte: t.cableAmont, ...(t.poseCableAmont !== undefined && { pose: t.poseCableAmont }) } as ItemChaine] : []),
       ...(t.disjoncteurGeneral !== undefined ? [{ kind: 'disjoncteur', disjoncteur: t.disjoncteurGeneral } as ItemChaine] : []),
-      ...(t.cableAmont !== undefined && t.disjoncteurGeneral !== undefined ? [{ kind: 'cable', texte: t.cableAmont } as ItemChaine] : []),
       { kind: 'compteur', texte: 'kWh' } as ItemChaine,
+      ...(t.cableCompteur !== undefined && t.cableCompteur !== '' ? [{ kind: 'cable', texte: t.cableCompteur, ...(t.poseCableCompteur !== undefined && { pose: t.poseCableCompteur }) } as ItemChaine] : []),
       ...(t.differentielGeneral !== undefined ? [{ kind: 'differentiel', differentiel: t.differentielGeneral } as ItemChaine] : []),
-      ...(t.cableCompteur !== undefined ? [{ kind: 'cable', texte: t.cableCompteur } as ItemChaine] : []),
     ] as ItemChaine[]);
   const idsTete = new Set(tete.flatMap((i) => (i.kind === 'differentiel' ? [i.differentiel.id] : [])));
   const diffsGroupes = t.differentiels.filter((d) => !idsTete.has(d.id) && d.coffretId === undefined);

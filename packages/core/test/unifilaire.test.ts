@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { appliquerTout, bib, element, projetVide } from './helpers.ts';
 import {
   appliquer,
+  disposerArrivee,
+  TABLEAU_PAR_DEFAUT,
   disposerUnifilaire,
   etiquettesElements,
   genererUnifilaire,
@@ -159,7 +161,7 @@ test('mise en page : les lignes se resserrent pour que les très longs circuits 
   assert.ok(Math.min(...ys) >= PAGE_A4.margeHaut - 1);
 });
 
-test('chaîne d\'arrivée : disjoncteur général, compteur, différentiels, dans l\'ordre et sans chevauchement', () => {
+test('chaîne d\'arrivée : câble, disjoncteur général, compteur, câble, dans l\'ordre et sans chevauchement', () => {
   const p = appliquer(projetVide(), {
     type: 'modifierInfos',
     patch: {
@@ -176,7 +178,7 @@ test('chaîne d\'arrivée : disjoncteur général, compteur, différentiels, dan
     },
   });
   const arr = disposerUnifilaire(genererUnifilaire(p, bib), { largeurSymbole }).pages[0]?.arrivee ?? [];
-  assert.deepEqual(arr.map((e) => e.kind), ['disjoncteur', 'cable', 'compteur', 'cable']);
+  assert.deepEqual(arr.map((e) => e.kind), ['cable', 'disjoncteur', 'compteur', 'cable']);
   for (let i = 1; i < arr.length; i += 1) assert.ok((arr[i]?.x ?? 0) >= (arr[i - 1]?.x ?? 0) + (arr[i - 1]?.largeur ?? 0));
 });
 
@@ -190,4 +192,80 @@ test('pose du câble : dans une paroi par défaut, libellé selon le mode', asyn
   const { libellePose } = await import('../src/index.ts');
   assert.equal(libellePose({ mode: 'sur-paroi', conduit: true }), 'Sur une paroi dans un conduit');
   assert.equal(libellePose({ mode: 'aerien' }), 'Aérien');
+});
+
+test('double allumage : les lampes sont empilées dans une colonne après la fourche', async () => {
+  const { indexFourche, positionsLigne, LARGEUR_FOURCHE } = await import('../src/index.ts');
+  const mk = (symboleId: string, role: 'commande' | 'charge', quantite = 1) => ({ symboleId, nom: symboleId, quantite, role, sansDessin: false, elementIds: [] });
+  const ligne = { numero: 1, symboles: [mk('commutateur-double-allumage', 'commande'), mk('point-lumineux-plafond', 'charge', 2)] };
+  assert.equal(indexFourche(ligne), 1);
+  const { xs, fin } = positionsLigne(ligne, 100, () => 40);
+  assert.deepEqual(xs, [100, 140 + LARGEUR_FOURCHE]);
+  assert.equal(fin, 140 + LARGEUR_FOURCHE + 40);
+  // une seule lampe : pas de fourche
+  assert.equal(indexFourche({ numero: 1, symboles: [mk('commutateur-double-allumage', 'commande'), mk('point-lumineux-plafond', 'charge')] }), -1);
+  // un interrupteur simple n'en fait pas une
+  assert.equal(indexFourche({ numero: 1, symboles: [mk('interrupteur-simple', 'commande'), mk('point-lumineux-plafond', 'charge', 2)] }), -1);
+});
+
+test('numérotation des lignes : toujours 1, 2, 3… sans trou, dans l’ordre', async () => {
+  const { appliquer, creerProjetVide, numerosPoints } = await import('../src/index.ts');
+  let p = creerProjetVide();
+  const etageId = Object.keys(p.etages)[0] as string;
+  p = appliquer(p, { type: 'creerCircuit', circuit: { id: 'c1', nom: 'Prises' } });
+  for (const id of ['a', 'b', 'c', 'd']) p = appliquer(p, { type: 'ajouterElement', element: { id, etageId, symboleId: 'prise-simple-2p-t', position: { x: 0, y: 0 }, rotationDeg: 0, hauteurCm: 30 } });
+  // on affecte avec des numéros « troués »
+  for (const [id, point] of [['a', 4], ['b', 7], ['c', 9]] as const) p = appliquer(p, { type: 'affecterCircuit', elementId: id, circuitId: 'c1', point } as never);
+  const n = (id: string) => numerosPoints(p).get(id);
+  assert.deepEqual([n('a'), n('b'), n('c')], [1, 2, 3]);
+  assert.deepEqual([p.elements['a']?.point, p.elements['b']?.point, p.elements['c']?.point], [1, 2, 3]);
+  // suppression de la ligne 2 : les suivantes remontent
+  p = appliquer(p, { type: 'supprimerElement', id: 'b' } as never);
+  assert.deepEqual([n('a'), n('c')], [1, 2]);
+  // nouvel élément : prend la ligne suivante
+  p = appliquer(p, { type: 'affecterCircuit', elementId: 'd', circuitId: 'c1' } as never);
+  assert.equal(n('d'), 3);
+});
+
+test('double allumage l’un après l’autre : les lignes sont espacées pour que les lampes ne se chevauchent pas', async () => {
+  const { decalagesLignes, ecartFourche } = await import('../src/index.ts');
+  const mk = (symboleId: string, role: 'commande' | 'charge', quantite = 1) => ({ symboleId, nom: symboleId, quantite, role, sansDessin: false, elementIds: [] });
+  const fourche = (n: number) => ({ numero: n, symboles: [mk('commutateur-double-allumage', 'commande'), mk('point-lumineux-plafond', 'charge', 2)] });
+  const simple = (n: number) => ({ numero: n, symboles: [mk('prise-simple-2p-t', 'charge')] });
+  const pas = 34;
+  const d = decalagesLignes([fourche(1), fourche(2)], pas);
+  // les lampes de la ligne 1 (axe + écart + 9) et de la ligne 2 (axe - écart - 9) ne se touchent pas
+  assert.ok(d[1]! - d[0]! >= 2 * (ecartFourche(pas) + 9), `${d}`);
+  // sans fourche : pas inchangé
+  assert.deepEqual(decalagesLignes([simple(1), simple(2), simple(3)], pas), [0, pas, 2 * pas]);
+});
+
+test('chaîne d\'arrivée : le différentiel général (300 mA) vient après le câble qui suit le compteur', () => {
+  const p = appliquer(projetVide(), {
+    type: 'modifierInfos',
+    patch: {
+      tableau: {
+        nom: 'TGBT',
+        disjoncteurGeneral: { poles: 2, courbe: 'C', calibreA: 32, pouvoirCoupureA: 10000 },
+        cableAmont: 'VOB E ca 2x10',
+        cableCompteur: 'XVB E ca 4x10',
+        differentielGeneral: { id: 'dg', type: 'A', sensibiliteMa: 300, calibreA: 40, poles: 2, pouvoirCoupureA: 10000 },
+        differentiels: [],
+      },
+    },
+  });
+  const arr = disposerUnifilaire(genererUnifilaire(p, bib), { largeurSymbole }).pages[0]?.arrivee ?? [];
+  assert.deepEqual(arr.map((e) => e.kind), ['cable', 'disjoncteur', 'compteur', 'cable', 'differentiel']);
+});
+
+test('arrivée préremplie : TGBT, câbles EXVB/XVB, câble avant compteur enterré, après compteur sur une paroi', () => {
+  const t = TABLEAU_PAR_DEFAUT;
+  assert.equal(t.nom, 'TGBT');
+  assert.deepEqual(t.disjoncteurGeneral, { poles: 2, courbe: 'C', calibreA: 40, pouvoirCoupureA: 10000 });
+  assert.equal(t.cableAmont, 'EXVB 4X16');
+  assert.equal(t.cableCompteur, 'XVB 4X10');
+  assert.equal(t.differentielGeneral?.sensibiliteMa, 300);
+  assert.equal(t.differentielGeneral?.calibreA, 40);
+  const cables = disposerArrivee(t, 0).elements.filter((e) => e.kind === 'cable');
+  assert.deepEqual(cables.map((c) => c.pose?.mode), ['souterrain', 'sur-paroi']);
 });

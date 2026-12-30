@@ -276,7 +276,17 @@ function svgPlan(d) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">\n  ${entete(`${SOURCE} — redessiné, généré par outils/generer-tableau-2-23.mjs`)}  <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">\n    ${d.svg}\n  </g>\n</svg>\n`;
 }
 const E_ = 0.16;
+const UNI_DOUBLE_ALLUMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -18 40 36" width="40" height="36">
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0 H10 M18 0 H40"/>
+    <circle cx="14" cy="0" r="4"/>
+    <path d="M17 -3 L26 -15 L33 -12"/>
+  </g>
+</svg>
+`;
 function svgUni(d) {
+  // Double allumage : même écriture que l'interrupteur simple ; la fourche vers les deux lampes est dessinée par le schéma
+  if (d.id === 'commutateur-double-allumage') return UNI_DOUBLE_ALLUMAGE;
   const trans = (tx, ty, rot) => `translate(${n(tx)} ${n(ty)}) scale(${E_})${rot ? ` rotate(${rot} 100 100)` : ''}`;
   let corps;
   let largeur;

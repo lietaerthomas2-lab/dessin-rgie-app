@@ -6,9 +6,9 @@ let n = 0; const ok = (m) => console.log(`  ✓ ${++n}. ${m}`);
 await page.goto(url); await page.waitForSelector('svg.plan');
 await page.evaluate(() => { indexedDB.deleteDatabase('dessin-rgie'); localStorage.clear(); }); await page.reload(); await page.waitForSelector('svg.plan');
 await page.waitForTimeout(300);
-await page.getByRole('button', { name: 'Symbole', exact: true }).click();
-await page.waitForSelector('.palette');
-const familles = () => page.locator('.palette-famille').evaluateAll((l) => l.map((e) => e.getAttribute('data-famille')));
+const versGalerie = async () => { await page.getByRole('tab', { name: /Galerie/ }).click(); await page.waitForSelector('.galerie-groupe'); };
+await versGalerie();
+const familles = () => page.locator('.galerie-groupe').evaluateAll((l) => l.map((e) => e.getAttribute('data-famille')));
 const avant = await familles();
 assert.ok(avant.length >= 3);
 
@@ -22,7 +22,7 @@ assert.equal(apres[0], avant[1]); assert.equal(apres[1], avant[0]);
 ok('une catégorie remonte d\'un cran');
 
 // 2. Descendre le premier symbole de la première catégorie
-const symboles = (cat) => page.locator(`[data-famille="${cat}"] .palette-item .palette-symbole`).evaluateAll((l) => l.map((e) => e.textContent));
+const symboles = (cat) => page.locator(`[data-famille="${cat}"] .carte-symbole header strong`).evaluateAll((l) => l.map((e) => e.textContent));
 const s0 = await symboles(apres[0]);
 await page.locator(`[data-famille="${apres[0]}"] [data-action="symbole-descendre"]`).first().click();
 await page.waitForTimeout(200);
@@ -41,12 +41,18 @@ ok('un symbole change de catégorie');
 // 4. Conservé après rechargement (enregistré dans le projet)
 await page.waitForTimeout(2500);
 await page.reload(); await page.waitForSelector('svg.plan');
-await page.getByRole('button', { name: 'Symbole', exact: true }).click();
-await page.waitForSelector('.palette');
+await versGalerie();
 const rechargees = await familles();
 assert.equal(rechargees[0], avant[1]);
 assert.ok((await symboles(apres[2])).includes(nom));
 ok('l\'organisation est conservée avec le projet');
+await page.getByRole('tab', { name: /Plan/ }).first().click();
+await page.getByRole('button', { name: 'Symbole', exact: true }).click();
+await page.waitForSelector('.palette');
+assert.equal((await page.locator('.palette-famille').first().getAttribute('data-famille')), avant[1]);
+assert.equal(await page.locator('[data-action="palette-organiser"]').count(), 0);
+ok('la palette du plan suit le nouvel ordre, sans réglage');
+await versGalerie();
 
 // 5. Ordre d'origine
 await page.locator('[data-action="palette-organiser"]').click();

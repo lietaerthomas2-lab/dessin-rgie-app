@@ -49,7 +49,7 @@ export function EditeurSymbole({ projet, elementIds, onCommande, onAllerAuPlan, 
       <label className="champ champ-texte">
         <span>{T.symbole}</span>
         <select value={premier.symboleId} onChange={(e) => changerSymbole(e.currentTarget.value)}>
-          {parCategorie().map(([categorie, liste]) => (
+          {parCategorie(projet.organisationSymboles).map(([categorie, liste]) => (
             <optgroup key={categorie} label={categorie}>
               {liste.map((s) => (
                 <option key={s.id} value={s.id}>

@@ -30,8 +30,8 @@ test('lier : la lampe rejoint le circuit et la ligne de l’interrupteur', () =>
     { type: 'lierElements', commandeId: 'sw', chargeId: 'l1' },
   ]);
   assert.equal(p.elements.l1?.circuitId, 'c1');
-  assert.equal(p.elements.l1?.point, 3);
-  assert.deepEqual(liensCommande(p, bib).map((l) => [l.commandeId, l.chargeId, l.numero]), [['sw', 'l1', 3]]);
+  assert.equal(p.elements.l1?.point, 1); // numéros compacts : la seule ligne du circuit est la 1
+  assert.deepEqual(liensCommande(p, bib).map((l) => [l.commandeId, l.chargeId, l.numero]), [['sw', 'l1', 1]]);
   // sur l'unifilaire : une seule ligne avec l'interrupteur puis la lampe
   const b = genererUnifilaire(p, bib).branches.find((x) => x.circuitId === 'c1');
   assert.equal(b?.lignes.length, 1);
@@ -60,7 +60,7 @@ test('lier : sans circuit → erreur ; avec la lampe seule sur un circuit, l’i
     { type: 'lierElements', commandeId: 'sw', chargeId: 'l1' },
   ]);
   assert.equal(p.elements.sw?.circuitId, 'c2');
-  assert.equal(p.elements.sw?.point, 5);
+  assert.equal(p.elements.sw?.point, 1);
   assert.throws(() => appliquer(p, { type: 'lierElements', commandeId: 'sw', chargeId: 'sw' }), ErreurCommande);
   assert.throws(() => appliquer(p, { type: 'lierElements', commandeId: 'nope', chargeId: 'l1' }), ErreurCommande);
 });
@@ -84,7 +84,7 @@ test('changerSymbole : garde position, circuit et ligne ; lot = une seule étape
   assert.equal(p.elements.p1?.symboleId, 'prise-double-2p-t');
   assert.deepEqual(p.elements.p1?.position, { x: 900, y: 0 });
   assert.equal(p.elements.p1?.circuitId, 'c2');
-  assert.equal(p.elements.p1?.point, 4);
+  assert.equal(p.elements.p1?.point, 1);
   assert.throws(() => appliquer(p0, { type: 'changerSymbole', id: 'zz', symboleId: 'x' }), ErreurCommande);
   assert.throws(() => appliquer(p0, { type: 'changerSymbole', id: 'p1', symboleId: '' }), ErreurCommande);
   const lot = appliquer(p0, {
