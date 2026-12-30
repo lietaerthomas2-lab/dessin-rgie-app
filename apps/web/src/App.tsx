@@ -35,6 +35,8 @@ import { listeSymboles } from './symboles.ts';
 import { dispatch, getHistorique, redo, remplacerProjet, undo, useHistorique } from './store.ts';
 import { T } from './textes.ts';
 import { avecTouche, TOUCHE_GRILLE, TOUCHE_ORTHO, TOUCHE_OUTIL } from './lib/raccourcis.ts';
+import { BarreChantier } from './composants/BarreChantier.tsx';
+import { useEcranAllume } from './lib/ecranAllume.ts';
 import { AideRaccourcis } from './composants/AideRaccourcis.tsx';
 
 type Statut = 'ok' | 'enregistrement' | 'erreur';
@@ -49,6 +51,22 @@ export function App() {
   const [vueActive, setVueActive] = useState<'plan' | 'unifilaire' | 'canevas' | 'liste' | 'galerie' | 'elevations' | 'terre' | 'influences' | 'dossier'>('plan');
   const [modeRectangle, setModeRectangle] = useState(false);
   const [aideOuverte, setAideOuverte] = useState(false);
+  const [chantier, setChantierBrut] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('dessin-rgie:chantier') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setChantier = (v: boolean) => {
+    setChantierBrut(v);
+    try {
+      window.localStorage.setItem('dessin-rgie:chantier', v ? '1' : '0');
+    } catch {
+      /* stockage indisponible */
+    }
+  };
+  useEcranAllume(chantier);
   const [outil, setOutil] = useState<Outil>('mur');
   useEffect(() => {
     if (outil !== 'selection') setModeRectangle(false);
@@ -348,6 +366,10 @@ export function App() {
               {historique.futur.length > 0 && <i className="entete-badge">{compteur(historique.futur.length)}</i>}
             </button>
             <span className="separateur" />
+            <button type="button" data-action="mode-chantier" aria-pressed={chantier} onClick={() => setChantier(!chantier)} aria-label={T.chantier} title={T.chantierAide}>
+              <Icone nom="symbole" />
+              <span className="libelle">{T.chantier}</span>
+            </button>
             <button type="button" data-action="aide-raccourcis" onClick={() => setAideOuverte(true)} aria-label={T.raccourcis} title={`${T.raccourcis} (?)`}>
               <span aria-hidden="true">?</span>
             </button>
@@ -488,7 +510,7 @@ export function App() {
           </button>
         </div>
 
-        <div className={vueActive === 'plan' ? (outil === 'symbole' ? 'corps avec-palette' : 'corps') : 'corps sans-outils'}>
+        <div className={(vueActive === 'plan' ? (outil === 'symbole' ? 'corps avec-palette' : 'corps') : 'corps sans-outils') + (chantier && vueActive === 'plan' ? ' mode-chantier' : '')}>
           {vueActive === 'plan' && (
           <nav className="outils" aria-label="Outils">
           <div className="colonne-outils colonne-historique">
@@ -624,6 +646,23 @@ export function App() {
           </div>
         )}
       </div>
+      {chantier && vueActive === 'plan' && (
+        <BarreChantier
+          outil={outil}
+          symboleId={symboleId}
+          onOutil={(o) => {
+            setOutil(o);
+            if (o === 'symbole' && symboleId === null && listeSymboles[0] !== undefined) setSymboleId(listeSymboles[0].id);
+          }}
+          onChoisirSymbole={choisirSymbole}
+          onAnnuler={undo}
+          annulable={historique.passe.length > 0}
+          element={selection?.type === 'element' ? (projet.elements[selection.id] ?? null) : null}
+          onNote={(texte) => selection?.type === 'element' && onCommande({ type: 'modifierElement', id: selection.id, patch: { note: texte } })}
+          onMessage={afficherMessage}
+          onQuitter={() => setChantier(false)}
+        />
+      )}
       {aideOuverte && <AideRaccourcis onFermer={() => setAideOuverte(false)} />}
     </ContexteHistorique.Provider>
   );

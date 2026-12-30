@@ -4,6 +4,7 @@ import { NOMS_PIECES_COURANTS, commandesDeplacerMur, commandesRedresserMurs, dis
 import { formaterLongueur } from '../lib/magnetisme.ts';
 import { bibliotheque } from '../symboles.ts';
 import { T } from '../textes.ts';
+import { ChampTexte } from './Champs.tsx';
 import { Icone } from './Icones.tsx';
 import { SymboleIcone } from './SymboleIcone.tsx';
 import type { Selection } from './Plan.tsx';
@@ -306,6 +307,7 @@ export function PanneauSelection({ projet, selection, onCommande }: Props) {
           {lies.map((id) => `${bibliotheque.get(projet.elements[id]?.symboleId ?? '')?.nom ?? id} ${etiquettes.get(id) ?? ''}`.trim()).join(', ')}
         </p>
       )}
+      <ChampTexte label={T.noteSymbole} valeur={el.note ?? ''} exemple={T.chantierNoteExemple} onValider={(v) => onCommande({ type: 'modifierElement', id: el.id, patch: { note: v } })} />
       <ChampNombre label={T.hauteurCm} valeur={el.hauteurCm} step={5} onValider={(v) => onCommande({ type: 'modifierElement', id: el.id, patch: { hauteurCm: v } })} />
       <ChampNombre label={T.angleDeg} valeur={Math.round(el.rotationDeg)} step={5} onValider={(v) => onCommande({ type: 'modifierElement', id: el.id, patch: { rotationDeg: v } })} />
       <div className="actions">

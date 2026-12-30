@@ -144,6 +144,8 @@ export interface Element {
   point?: number;
   /** Ajouté depuis l'unifilaire : pas encore posé sur le plan (position provisoire). Disparaît au premier déplacement. */
   aPlacer?: boolean;
+  /** Note libre (relevé sur chantier) : « mur en brique, saignée impossible »… */
+  note?: string;
 }
 
 /** « baie » = ouverture sans menuiserie (passage libre dans le mur) */

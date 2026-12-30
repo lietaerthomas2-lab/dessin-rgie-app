@@ -57,6 +57,7 @@ export function validerProjet(brut: unknown): ResultatProjet {
     if (!point(e.position)) erreurs.push(`Élément ${id} : position invalide`);
     if (e.murId !== undefined && !(e.murId in p.murs)) erreurs.push(`Élément ${id} : mur inconnu`);
     if (e.circuitId !== undefined && !(e.circuitId in p.circuits)) erreurs.push(`Élément ${id} : circuit inconnu`);
+    if (e.note !== undefined && typeof e.note !== 'string') erreurs.push(`Élément ${id} : note invalide`);
   }
   for (const [id, st] of Object.entries(p.sousTableaux ?? {})) {
     if (!(st.circuitAmontId in p.circuits)) erreurs.push(`Coffret ${id} : circuit d'alimentation inconnu`);

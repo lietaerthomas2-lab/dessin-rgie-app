@@ -943,3 +943,20 @@ button { font: inherit; color: inherit; }
 /* Vérifications des circuits */
 .alerte-circuit { color: #b45309; font-size: 1.05rem; cursor: help; margin-left: 4px; }
 .alertes-circuit { margin: 4px 0 6px; padding-left: 1.2em; color: #92400e; font-size: 0.88rem; }
+
+/* Mode chantier */
+.mode-chantier .outils, .mode-chantier .palette { display: none; }
+.mode-chantier .centre { padding-bottom: 84px; }
+.barre-chantier { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; background: #fff; border-top: 2px solid #ccc; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.18); }
+.chantier-boutons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.chantier-bouton { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; font-size: 0.8rem; border-radius: 10px; border: 1px solid #bbb; background: #f6f6f6; touch-action: manipulation; }
+.chantier-bouton svg { width: 28px; height: 28px; }
+.chantier-bouton[aria-pressed="true"] { background: var(--accent, #1a73e8); color: #fff; border-color: var(--accent, #1a73e8); }
+.chantier-bouton:disabled { opacity: 0.4; }
+.chantier-rapides { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 8px; }
+.chantier-symbole { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 10px; border: 2px solid #ccc; background: #fff; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+.chantier-symbole.actif { border-color: var(--accent, #1a73e8); background: #e8f0fe; }
+.chantier-note { padding: 0 0 8px; }
+.chantier-note textarea { width: 100%; font-size: 1rem; box-sizing: border-box; }
+.chantier-note label span { display: block; font-size: 0.85rem; color: #555; margin-bottom: 2px; }
+.chantier-note .actions button { min-height: 44px; }

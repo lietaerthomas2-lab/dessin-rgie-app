@@ -71,7 +71,7 @@ export type Commande =
   | { type: 'ajouterElement'; element: Element }
   /** murId: un id = rattacher à ce mur ; null = détacher ; absent = inchangé */
   | { type: 'deplacerElement'; id: Id; position: Point; murId?: Id | null; rotationDeg?: number }
-  | { type: 'modifierElement'; id: Id; patch: { rotationDeg?: number; hauteurCm?: number; point?: number } }
+  | { type: 'modifierElement'; id: Id; patch: { rotationDeg?: number; hauteurCm?: number; point?: number; /** texte vide ou null : efface la note */ note?: string | null } }
   | { type: 'supprimerElement'; id: Id }
   | { type: 'ajouterOuverture'; ouverture: Ouverture }
   /** Déplacer le long du mur, ou vers un autre mur (murId), éventuellement en changeant de côté */
@@ -309,18 +309,22 @@ function appliquerBrut(p: Projet, c: Commande): Projet {
     case 'modifierElement': {
       const el = p.elements[c.id];
       exiger(el !== undefined, `Élément inconnu : ${c.id}`);
-      const { rotationDeg, hauteurCm, point } = c.patch;
+      const { rotationDeg, hauteurCm, point, note } = c.patch;
+      exiger(note === undefined || note === null || (typeof note === 'string' && note.length <= 2000), 'Note invalide (2000 caractères maximum)');
       exiger(point === undefined || (Number.isInteger(point) && point >= 1), 'Numéro de point invalide (entier >= 1 requis)');
       exiger(
         hauteurCm === undefined || (Number.isFinite(hauteurCm) && hauteurCm >= 0),
         'Hauteur invalide (nombre >= 0 requis)',
       );
       exiger(rotationDeg === undefined || Number.isFinite(rotationDeg), 'Rotation invalide');
+      const { note: _noteAvant, ...sansNote } = el;
+      const noteFinale = note === undefined ? el.note : (note ?? '').trim() === '' ? undefined : (note ?? '').trim();
       const suivant: Element = {
-        ...el,
+        ...sansNote,
         ...(rotationDeg !== undefined && { rotationDeg: normaliserAngle(rotationDeg) }),
         ...(hauteurCm !== undefined && { hauteurCm }),
         ...(point !== undefined && { point }),
+        ...(noteFinale !== undefined && { note: noteFinale }),
       };
       return { ...p, elements: { ...p.elements, [c.id]: suivant } };
     }
